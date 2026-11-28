@@ -1,0 +1,29 @@
+{
+    "fields": {
+        "cContactReachability": "Contact Reachability",
+        "cDoNotContact": "Do Not Contact"
+    },
+    "options": {
+        "cContactReachability": {
+            "可达": "Reachable",
+            "退信硬失败": "Hard Bounce",
+            "入口无效": "Invalid Contact Entry",
+            "退订拒联": "Unsubscribed / Refused Contact",
+            "待核实": "To Verify"
+        }
+    },
+    "labels": {
+        "基本资料": "Basic Information",
+        "体量与受众口径": "Traffic and Audience",
+        "多渠道/社媒资料": "Channels and Social Media",
+        "来源与核验": "Sources and Verification",
+        "项目资料": "Project Information",
+        "执行规则与产品档案": "Execution Rules and Product Catalog",
+        "外联与跟进状态": "Outreach and Follow-up",
+        "合作条件与样机物流": "Cooperation and Sample Logistics",
+        "付费合作条款": "Paid Cooperation Terms",
+        "联盟合作配置": "Affiliate Configuration",
+        "项目选媒与风控": "Project Selection and Risk Controls",
+        "联系与风控": "Contact and Risk Controls"
+    }
+}

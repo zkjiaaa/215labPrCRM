@@ -1,0 +1,19 @@
+{
+    "labels": {
+        "submitForReview": "Submit for Client Review",
+        "reviewHistory": "Client Review History",
+        "massSubmitForReview": "Batch Submit for Client Review"
+    },
+    "massActions": {
+        "massSubmitForReview": "Batch Submit for Client Review"
+    },
+    "fields": {
+        "cReviewMaterialsUrl": "Review Materials Link",
+        "cReviewFormat": "Proposed Collaboration Format",
+        "cReviewBrief": "Review Brief",
+        "cReviewRevisionNote": "Resubmission / Revision Note",
+        "cReviewDecisionReason": "Client Review Reason",
+        "cReviewDecisionAt": "Client Decision Time",
+        "cReviewSubmittedAt": "Review Submission Time"
+    }
+}

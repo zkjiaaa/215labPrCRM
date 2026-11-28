@@ -1,0 +1,190 @@
+{
+    "fields": {
+        "cCooperationMode": {
+            "type": "enum",
+            "options": [
+                "免费独立测评",
+                "样机置换",
+                "付费合作",
+                "联盟分销",
+                "混合模式"
+            ]
+        },
+        "cFirstContactDate": {
+            "type": "datetime"
+        },
+        "cLastContactDate": {
+            "type": "datetime"
+        },
+        "cFollowUpCount": {
+            "type": "int",
+            "min": 0,
+            "default": 0
+        },
+        "cDeliveryIssue": {
+            "type": "enum",
+            "options": [
+                "正常",
+                "退信硬失败",
+                "入口无效",
+                "需核实"
+            ],
+            "default": "正常"
+        },
+        "cDataGaps": {
+            "type": "multiEnum",
+            "options": [
+                "缺流量口径",
+                "缺受众画像",
+                "缺Media Kit",
+                "缺收件地址",
+                "缺SKU确认",
+                "缺报价或权益",
+                "缺上线链接"
+            ]
+        },
+        "cReconsiderationStatus": {
+            "type": "enum",
+            "options": [
+                "无",
+                "可补证复议",
+                "补证中",
+                "已提交复议"
+            ],
+            "default": "无"
+        },
+        "cProjectExclusionReason": {
+            "type": "text"
+        },
+        "cConfirmedAt": {
+            "type": "datetime"
+        },
+        "cCountInCooperation": {
+            "type": "bool",
+            "default": false
+        },
+        "cHasUnreadReply": {
+            "type": "bool",
+            "default": false
+        },
+        "cSampleSku": {
+            "type": "varchar",
+            "maxLength": 255
+        },
+        "cSampleRetention": {
+            "type": "enum",
+            "options": [
+                "永久留样",
+                "需退回",
+                "不涉及样机"
+            ]
+        },
+        "cShippingRecipient": {
+            "type": "varchar",
+            "maxLength": 255
+        },
+        "cShippingAddress": {
+            "type": "text"
+        },
+        "cShippingCarrier": {
+            "type": "varchar",
+            "maxLength": 100
+        },
+        "cTrackingNumbers": {
+            "type": "text"
+        },
+        "cShippedAt": {
+            "type": "date"
+        },
+        "cDeliveredAt": {
+            "type": "date"
+        },
+        "cExpectedPublishWindow": {
+            "type": "varchar",
+            "maxLength": 120
+        },
+        "cEmbargoDate": {
+            "type": "date"
+        },
+        "cQuotedFee": {
+            "type": "float",
+            "min": 0
+        },
+        "cFeeCurrency": {
+            "type": "enum",
+            "options": [
+                "EUR",
+                "USD",
+                "GBP",
+                "CNY"
+            ]
+        },
+        "cDeliverables": {
+            "type": "text"
+        },
+        "cUsageRights": {
+            "type": "text"
+        },
+        "cExclusivityTerms": {
+            "type": "varchar",
+            "maxLength": 255
+        },
+        "cApprovedBudget": {
+            "type": "float",
+            "min": 0
+        },
+        "cPaymentStatus": {
+            "type": "enum",
+            "options": [
+                "无需付款",
+                "待核准",
+                "已核准待付",
+                "部分已付",
+                "已结清"
+            ]
+        },
+        "cAffiliatePlatform": {
+            "type": "varchar",
+            "maxLength": 100
+        },
+        "cAffiliateAccountId": {
+            "type": "varchar",
+            "maxLength": 120
+        },
+        "cCommissionRate": {
+            "type": "varchar",
+            "maxLength": 64
+        },
+        "cPromoCode": {
+            "type": "varchar",
+            "maxLength": 100
+        },
+        "cPromoCodeExpiresAt": {
+            "type": "date"
+        },
+        "cTrackingUrl": {
+            "type": "url",
+            "maxLength": 1024
+        },
+        "cWaitingOn": {
+            "options": [
+                "我方跟进",
+                "媒体回复",
+                "同事/内部协助",
+                "品牌决定",
+                "用户决定",
+                "物流发货",
+                "待核实",
+                "暂停",
+                "已完成"
+            ]
+        }
+    },
+    "links": {
+        "coverages": {
+            "type": "hasMany",
+            "entity": "CPrCoverage",
+            "foreign": "projectMedia"
+        }
+    }
+}

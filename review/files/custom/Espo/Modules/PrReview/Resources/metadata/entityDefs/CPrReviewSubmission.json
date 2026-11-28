@@ -1,0 +1,17 @@
+{
+    "fields": {
+        "projectMediaId": {"type": "varchar", "maxLength": 36},
+        "snapshot": {"type": "jsonObject"},
+        "status": {"type": "varchar", "maxLength": 16},
+        "revision": {"type": "int"},
+        "history": {"type": "jsonArray"},
+        "createdAt": {"type": "datetime", "readOnly": true},
+        "createdBy": {"type": "link", "readOnly": true}
+    },
+    "links": {
+        "createdBy": {"type": "belongsTo", "entity": "User"}
+    },
+    "indexes": {
+        "projectMediaId": {"columns": ["projectMediaId"]}
+    }
+}

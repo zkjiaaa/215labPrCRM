@@ -1,0 +1,60 @@
+{
+    "filterList": [
+        "__APPEND__",
+        "myFollowUps",
+        "needsAttention",
+        "activeCooperation",
+        "sampleAndPublish",
+        "overdueFollowUp",
+        "reconsideration",
+        "researchPool"
+    ],
+    "relationshipPanels": {
+        "coverages": {
+            "layout": "list",
+            "select": true,
+            "create": true
+        }
+    },
+    "dynamicLogic": {
+        "panels": {
+            "paidTerms": {
+                "visible": {
+                    "conditionGroup": [
+                        {
+                            "type": "in",
+                            "attribute": "cCooperationMode",
+                            "value": [
+                                "付费合作",
+                                "混合模式"
+                            ]
+                        }
+                    ]
+                }
+            },
+            "affiliateTerms": {
+                "visible": {
+                    "conditionGroup": [
+                        {
+                            "type": "in",
+                            "attribute": "cCooperationMode",
+                            "value": [
+                                "联盟分销",
+                                "混合模式"
+                            ]
+                        }
+                    ]
+                }
+            }
+        }
+    },
+    "iconClass": "fas fa-layer-group",
+    "color": "#7c6fd6",
+    "boolFilterList": [
+        "__APPEND__",
+        "onlyMyProjects"
+    ],
+    "views": {
+        "list": "pr-core:views/c-pr-project-media/list"
+    }
+}

@@ -1,0 +1,134 @@
+{
+    "fields": {
+        "cCooperationMode": "合作模式",
+        "cFirstContactDate": "首次联系时间",
+        "cLastContactDate": "最近联系时间",
+        "cFollowUpCount": "跟进次数",
+        "cDeliveryIssue": "投递异常",
+        "cDataGaps": "待补资料",
+        "cReconsiderationStatus": "补证复议状态",
+        "cProjectExclusionReason": "本项目排除原因",
+        "cConfirmedAt": "合作确认时间",
+        "cCountInCooperation": "计入合作家数",
+        "cHasUnreadReply": "有未读回复",
+        "cSampleSku": "样机 SKU",
+        "cSampleRetention": "样机留存约定",
+        "cShippingRecipient": "收件人",
+        "cShippingAddress": "收件地址",
+        "cShippingCarrier": "物流承运商",
+        "cTrackingNumbers": "物流单号",
+        "cShippedAt": "寄出日期",
+        "cDeliveredAt": "签收日期",
+        "cExpectedPublishWindow": "预计上线窗口",
+        "cEmbargoDate": "禁发截止日期",
+        "cQuotedFee": "合作报价",
+        "cFeeCurrency": "费用币种",
+        "cDeliverables": "交付内容",
+        "cUsageRights": "内容使用权",
+        "cExclusivityTerms": "排他条款",
+        "cApprovedBudget": "已核准预算",
+        "cPaymentStatus": "付款状态",
+        "cAffiliatePlatform": "联盟平台",
+        "cAffiliateAccountId": "联盟账户 ID",
+        "cCommissionRate": "佣金比例",
+        "cPromoCode": "推广码",
+        "cPromoCodeExpiresAt": "推广码到期日期",
+        "cTrackingUrl": "追踪链接",
+        "cWaitingOn": "当前等待方"
+    },
+    "options": {
+        "cCooperationMode": {
+            "免费独立测评": "免费独立测评",
+            "样机置换": "样机置换",
+            "付费合作": "付费合作",
+            "联盟分销": "联盟分销",
+            "混合模式": "混合模式"
+        },
+        "cDeliveryIssue": {
+            "正常": "正常",
+            "退信硬失败": "退信硬失败",
+            "入口无效": "入口无效",
+            "需核实": "需核实"
+        },
+        "cDataGaps": {
+            "缺流量口径": "缺流量口径",
+            "缺受众画像": "缺受众画像",
+            "缺Media Kit": "缺Media Kit",
+            "缺收件地址": "缺收件地址",
+            "缺SKU确认": "缺SKU确认",
+            "缺报价或权益": "缺报价或权益",
+            "缺上线链接": "缺上线链接"
+        },
+        "cReconsiderationStatus": {
+            "无": "无",
+            "可补证复议": "可补证复议",
+            "补证中": "补证中",
+            "已提交复议": "已提交复议"
+        },
+        "cSampleRetention": {
+            "永久留样": "永久留样",
+            "需退回": "需退回",
+            "不涉及样机": "不涉及样机"
+        },
+        "cFeeCurrency": {
+            "EUR": "EUR",
+            "USD": "USD",
+            "GBP": "GBP",
+            "CNY": "CNY"
+        },
+        "cPaymentStatus": {
+            "无需付款": "无需付款",
+            "待核准": "待核准",
+            "已核准待付": "已核准待付",
+            "部分已付": "部分已付",
+            "已结清": "已结清"
+        },
+        "cWaitingOn": {
+            "我方跟进": "我方跟进",
+            "媒体回复": "媒体回复",
+            "同事/内部协助": "同事/内部协助",
+            "品牌决定": "品牌决定",
+            "用户决定": "用户决定",
+            "物流发货": "物流发货",
+            "待核实": "待核实",
+            "暂停": "暂停",
+            "已完成": "已完成"
+        }
+    },
+    "labels": {
+        "基本资料": "基本资料",
+        "体量与受众口径": "体量与受众口径",
+        "多渠道/社媒资料": "多渠道/社媒资料",
+        "来源与核验": "来源与核验",
+        "项目资料": "项目资料",
+        "执行规则与产品档案": "执行规则与产品档案",
+        "外联与跟进状态": "外联与跟进状态",
+        "合作条件与样机物流": "合作条件与样机物流",
+        "付费合作条款": "付费合作条款",
+        "联盟合作配置": "联盟合作配置",
+        "项目选媒与风控": "项目选媒与风控"
+    },
+    "presetFilters": {
+        "all": "全部",
+        "myFollowUps": "我的跟进",
+        "needsAttention": "待审核与待决定",
+        "activeCooperation": "意向与合作",
+        "sampleAndPublish": "寄样与待发布",
+        "overdueFollowUp": "超期跟进",
+        "reconsideration": "可补证复议",
+        "researchPool": "候选研究"
+    },
+    "links": {
+        "coverages": "报道成果"
+    },
+    "boolFilters": {
+        "onlyMyProjects": "仅我负责的项目"
+    },
+    "projectSwitcher": {
+        "all": "全部项目",
+        "myProjects": "我负责的项目",
+        "mine": "我的",
+        "more": "更多项目",
+        "label": "按项目筛选"
+    }
+}

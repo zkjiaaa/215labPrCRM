@@ -1,0 +1,803 @@
+#!/usr/bin/env python3
+"""215lab PR CRM CLI — zero-dependency CLI reusing mcp/server.py validation & risk guards."""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from mcp import server as mcp_server
+
+
+DEFAULT_URL = 'http://127.0.0.1:8090'
+
+
+def load_env_file(path):
+    values = {}
+    if not path.is_file():
+        return values
+    for raw in path.read_text(encoding='utf-8').splitlines():
+        line = raw.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        if line.startswith('export '):
+            line = line[7:].strip()
+        key, value = line.split('=', 1)
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
+            value = value[1:-1]
+        if key:
+            values[key] = value
+    return values
+
+
+def resolve_connection(url=None, api_key=None):
+    file_env = {}
+    for candidate in (Path.home() / '.config' / 'prcrm' / 'config.env', REPO_ROOT / '.local' / 'prcrm.env'):
+        file_env.update(load_env_file(candidate))
+    final_url = url or os.environ.get('ESPOCRM_URL') or file_env.get('ESPOCRM_URL') or DEFAULT_URL
+    final_key = api_key if api_key is not None else (
+        os.environ.get('ESPOCRM_API_KEY') or file_env.get('ESPOCRM_API_KEY') or ''
+    )
+    return final_url, final_key
+
+
+def build_server(url=None, api_key=None):
+    resolved_url, resolved_key = resolve_connection(url, api_key)
+    return mcp_server.Server(mcp_server.API(resolved_url, resolved_key)), resolved_url, bool(resolved_key)
+
+
+def split_csv(values):
+    items = []
+    for raw in values or []:
+        for part in raw.split(','):
+            clean = part.strip()
+            if clean and clean not in items:
+                items.append(clean)
+    return items
+
+
+def fmt_num(value):
+    if value is None or value == '':
+        return '-'
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    if isinstance(value, (int, float)):
+        return f'{value:,}'
+    return str(value)
+
+
+def fmt_fee(row):
+    fee = row.get('quoted_fee')
+    if fee is None or fee == '':
+        fee = row.get('approved_budget')
+    if fee is None or fee == '':
+        return '-'
+    cur = row.get('fee_currency') or ''
+    return f'{cur} {fmt_num(fee)}'.strip()
+
+
+def fmt_reach(row):
+    parts = []
+    if row.get('media_primary_platform'):
+        parts.append(str(row['media_primary_platform']))
+    if row.get('media_follower_count') is not None:
+        parts.append('粉 ' + fmt_num(row['media_follower_count']))
+    if row.get('media_avg_views') is not None:
+        parts.append('均播 ' + fmt_num(row['media_avg_views']))
+    if row.get('media_monthly_visits') is not None:
+        parts.append('月访 ' + fmt_num(row['media_monthly_visits']))
+    return ' / '.join(parts) if parts else '-'
+
+
+def truncate(text, limit=42):
+    text = ' '.join(str(text or '').split())
+    if len(text) <= limit:
+        return text or '-'
+    return text[:limit - 1] + '…'
+
+
+def print_table(headers, rows, stream=None):
+    out = stream or sys.stdout
+    if not rows:
+        print('（无匹配记录）', file=out)
+        return
+    print('| ' + ' | '.join(headers) + ' |', file=out)
+    print('| ' + ' | '.join('---' for _ in headers) + ' |', file=out)
+    for row in rows:
+        cells = [str(cell if cell is not None else '-').replace('|', '\\|').replace('\n', ' ') for cell in row]
+        print('| ' + ' | '.join(cells) + ' |', file=out)
+
+
+def print_json(data, stream=None):
+    print(json.dumps(data, ensure_ascii=False, indent=2), file=stream or sys.stdout)
+
+
+def cmd_upgrade(args):
+    git_dir = REPO_ROOT / '.git'
+    if not git_dir.exists():
+        msg = f'当前安装目录 {REPO_ROOT} 不是 git 仓库，无法自动更新；请使用安装脚本重新安装。'
+        if args.json:
+            print_json({'ok': False, 'error': msg}, stream=sys.stderr)
+        else:
+            print(f'[ERROR] {msg}', file=sys.stderr)
+        return 1
+    proc = subprocess.run(
+        ['git', '-C', str(REPO_ROOT), 'pull', '--ff-only'],
+        capture_output=True, text=True,
+    )
+    out_text = (proc.stdout or '').strip()
+    err_text = (proc.stderr or '').strip()
+    if proc.returncode != 0:
+        if args.json:
+            print_json({'ok': False, 'repo': str(REPO_ROOT), 'stdout': out_text, 'stderr': err_text}, stream=sys.stderr)
+        else:
+            print(f'[ERROR] 更新失败（{REPO_ROOT}）：{err_text or out_text}', file=sys.stderr)
+        return proc.returncode
+    if args.json:
+        print_json({'ok': True, 'repo': str(REPO_ROOT), 'output': out_text})
+    else:
+        print(f'[OK] 已同步最新 CLI、MCP 与 Skill（{REPO_ROOT}）')
+        if out_text:
+            print(out_text)
+    return 0
+
+
+def cmd_doctor(srv, args, resolved_url, has_key):
+    info = {'url': resolved_url, 'api_key_configured': has_key, 'ok': False}
+    if not has_key:
+        info['error'] = '未配置 ESPOCRM_API_KEY（可通过环境变量、.local/prcrm.env 或 ~/.config/prcrm/config.env 配置）。'
+        if args.json:
+            print_json(info)
+        else:
+            print(f'[FAIL] URL: {resolved_url}')
+            print(f'[FAIL] {info["error"]}')
+        return 1
+    projects = srv.call('list_projects', {})
+    info['ok'] = True
+    info['project_count'] = len(projects)
+    info['projects'] = [{'id': p['id'], 'name': p.get('name'), 'status': p.get('status')} for p in projects]
+    if args.json:
+        print_json(info)
+    else:
+        print(f'[OK] EspoCRM 连接正常：{resolved_url}')
+        print(f'[OK] PR Agent API Key 有效，可见项目：{len(projects)} 个')
+        for p in projects:
+            print(f'  - {p["id"]} | {p.get("name")} ({p.get("status") or "-"})')
+    return 0
+
+
+def cmd_projects(srv, args):
+    rows = srv.call('list_projects', {})
+    if args.json:
+        print_json(rows)
+        return 0
+    print_table(
+        ['ID', '项目名称', '品牌', '状态', '目标市场', '目标数'],
+        [[r['id'], r.get('name'), r.get('brand') or '-', r.get('status') or '-',
+          '/'.join(r.get('target_markets') or []) or '-', fmt_num(r.get('target_count'))] for r in rows],
+    )
+    return 0
+
+
+def cmd_rulebook(srv, args):
+    rule = srv.call('get_project_rulebook', {'project_id': args.project_id})
+    if args.json:
+        print_json(rule)
+        return 0
+    print(f'项目：{rule.get("name")} ({rule["id"]})')
+    for label, key in [
+        ('品牌', 'brand'), ('状态', 'status'), ('目标市场', 'target_markets'), ('目标合作数', 'target_count'),
+        ('允许渠道', 'allowed_channels'), ('禁用渠道', 'blocked_channels'),
+        ('最低月访', 'min_monthly_visits'), ('最低粉丝', 'min_followers'), ('最低均播', 'min_avg_views'),
+        ('付费政策', 'paid_policy'), ('默认留样', 'default_sample_policy'),
+        ('发件邮箱', 'sender_email'), ('SKU 目录', 'product_sku_catalog'),
+        ('资料链接', 'fact_sheet_url'), ('规则摘要', 'rulebook_summary'),
+    ]:
+        val = rule.get(key)
+        if val is None or val == '' or val == []:
+            continue
+        if isinstance(val, list):
+            val = ' / '.join(str(x) for x in val)
+        print(f'- {label}：{val}')
+    return 0
+
+
+def cmd_dedupe(srv, args):
+    payload = {}
+    if args.domain:
+        payload['domain'] = args.domain
+    if args.website:
+        payload['website'] = args.website
+    if args.name:
+        payload['name'] = args.name
+    emails = split_csv(args.email)
+    if emails:
+        payload['emails'] = emails
+    if args.project:
+        payload['project_id'] = args.project
+    result = srv.call('dedupe_media', payload)
+    if args.json:
+        print_json(result)
+        return 0
+    print(f'规范键：{result.get("normalized_domain") or "-"} | 禁发拦截：{"是" if result["outreach_blocked"] else "否"}')
+    if result['risks']:
+        print('风险项：')
+        for r in result['risks']:
+            print(f'  - [{r["layer"]}] {r["id"]}: {r["reason"]}')
+    if result['matches']:
+        print('命中媒体：')
+        print_table(
+            ['媒体ID', '名称', '规范键', '命中原因'],
+            [[m['media']['id'], m['media'].get('name'), m['media'].get('normalized_domain') or '-', ', '.join(m['reasons'])]
+             for m in result['matches']],
+        )
+    else:
+        print('命中媒体：无')
+    if result['existing_project_media']:
+        print('该项目已有记录：')
+        print_table(
+            ['项目媒体ID', '阶段', '甲方结论'],
+            [[pm['id'], pm.get('current_stage') or '-', pm.get('brand_decision') or '-'] for pm in result['existing_project_media']],
+        )
+    return 0
+
+
+def cmd_onboard_creator(srv, args):
+    dedupe_args = {'website': args.website, 'name': args.name, 'project_id': args.project}
+    if args.email:
+        dedupe_args['emails'] = [args.email]
+    dedupe = srv.call('dedupe_media', dedupe_args)
+    if dedupe['outreach_blocked']:
+        out = {'status': 'blocked', 'reason': '命中三层风控，已拦截入库', 'risks': dedupe['risks'], 'dedupe': dedupe}
+        if args.json:
+            print_json(out)
+        else:
+            print('[BLOCKED] 命中三层禁发风控，已中止入库：')
+            for r in dedupe['risks']:
+                print(f'  - [{r["layer"]}] {r["id"]}: {r["reason"]}')
+        return 2
+
+    exact = [m for m in dedupe['matches'] if set(m['reasons']) & {'exact_domain', 'contact_account'}]
+    fuzzy = [m for m in dedupe['matches'] if not (set(m['reasons']) & {'exact_domain', 'contact_account'})]
+    if fuzzy and not exact and not args.force_fuzzy:
+        out = {'status': 'needs_confirmation', 'reason': '存在模糊相似媒体，需人工确认是否同一家（确认无误可加 --force-fuzzy）',
+               'candidates': fuzzy}
+        if args.json:
+            print_json(out)
+        else:
+            print('[CONFIRM] 检测到疑似重复媒体，请核实后再加 --force-fuzzy 继续：')
+            print_table(
+                ['媒体ID', '名称', '规范键', '原因'],
+                [[m['media']['id'], m['media'].get('name'), m['media'].get('normalized_domain') or '-', ', '.join(m['reasons'])] for m in fuzzy],
+            )
+        return 3
+
+    media = {'name': args.name, 'website': args.website}
+    if args.entity_type:
+        media['entity_type'] = args.entity_type
+    if args.platform:
+        media['primary_platform'] = args.platform
+    if args.followers is not None:
+        media['follower_count'] = args.followers
+    if args.avg_views is not None:
+        media['avg_views'] = args.avg_views
+    if args.monthly_visits is not None:
+        media['monthly_visits'] = args.monthly_visits
+    markets = split_csv(args.market)
+    if markets:
+        media['market'] = markets
+    languages = split_csv(args.languages)
+    if languages:
+        media['languages'] = languages
+    media_types = split_csv(args.media_types)
+    if media_types:
+        media['media_types'] = media_types
+    if args.audience:
+        media['audience'] = args.audience
+    if args.content_focus:
+        media['content_focus'] = args.content_focus
+    if args.source_notes:
+        media['source_notes'] = args.source_notes
+
+    contact = None
+    if args.email:
+        contact = {'email': args.email}
+        if args.contact_name:
+            contact['last_name'] = args.contact_name
+        if args.editorial_beat:
+            contact['editorial_beat'] = args.editorial_beat
+        if args.preferred_channel:
+            contact['preferred_channel'] = args.preferred_channel
+
+    pm_fields = {'current_stage': args.stage}
+    if args.mode:
+        pm_fields['cooperation_mode'] = args.mode
+    if args.next_action:
+        pm_fields['next_action'] = args.next_action
+
+    if args.dry_run:
+        preview = {
+            'status': 'dry_run',
+            'normalized_domain': dedupe['normalized_domain'],
+            'existing_project_media': dedupe['existing_project_media'],
+            'upsert': {'media': media, **({'contact': contact} if contact else {})},
+            'project_media_fields': pm_fields,
+        }
+        if args.json:
+            print_json(preview)
+        else:
+            print(f'[DRY-RUN] 规范键：{dedupe["normalized_domain"]}，已有项目媒体：{len(dedupe["existing_project_media"])} 条')
+            print_json(preview)
+        return 0
+
+    upsert_args = {'media': media}
+    if contact:
+        upsert_args['contact'] = contact
+    upserted = srv.call('upsert_media_and_contact', upsert_args)
+    media_id = upserted['media']['id']
+
+    existing_pm = next((pm for pm in dedupe['existing_project_media'] if pm.get('media_id') == media_id), None)
+    if existing_pm:
+        pm = existing_pm
+        pm_action = 'reused'
+    else:
+        pm = srv.call('add_media_to_project', {'project_id': args.project, 'media_id': media_id, 'fields': pm_fields})
+        pm_action = 'created'
+
+    result = {
+        'status': 'ok',
+        'project_media_action': pm_action,
+        'media': upserted['media'],
+        'contact': upserted.get('contact'),
+        'project_media': pm,
+    }
+    if args.json:
+        print_json(result)
+    else:
+        print(f'[OK] 网红已入库（项目媒体 {pm_action}）')
+        print(f'- 媒体：{upserted["media"]["name"]} ({media_id}) | 规范键：{upserted["media"].get("normalized_domain")}')
+        if upserted.get('contact'):
+            print(f'- 联系人：{upserted["contact"].get("email")} ({upserted["contact"]["id"]})')
+        print(f'- 项目媒体：{pm["id"]} | 阶段：{pm.get("current_stage")}')
+    return 0
+
+
+def cmd_prep_review(srv, args):
+    fields = {
+        'review_materials_url': args.url,
+        'review_format': args.format,
+        'review_brief': args.brief,
+        'current_stage': args.stage,
+        'waiting_on': args.waiting_on,
+        'next_action': args.next_action or (
+            'AI 已补齐复审资料，待人工核对重新送审' if args.revision_note else 'AI 已备齐送审资料，待人工核对批量送审'
+        ),
+    }
+    if args.revision_note:
+        fields['review_revision_note'] = args.revision_note
+    if args.mode:
+        fields['cooperation_mode'] = args.mode
+    if args.fee is not None:
+        fields['quoted_fee'] = args.fee
+    if args.currency:
+        fields['fee_currency'] = args.currency
+    if args.approved_budget is not None:
+        fields['approved_budget'] = args.approved_budget
+    if args.deliverables:
+        fields['deliverables'] = args.deliverables
+    if args.usage_rights:
+        fields['usage_rights'] = args.usage_rights
+    if args.exclusivity:
+        fields['exclusivity_terms'] = args.exclusivity
+
+    updated = srv.call('update_project_media', {'project_media_id': args.project_media_id, 'fields': fields})
+    if args.json:
+        print_json(updated)
+    else:
+        print(f'[OK] 已备齐送审资料（待人工在 CRM 批量提交甲方审核）：{updated["id"]}')
+        print(f'- 阶段：{updated.get("current_stage")} | 合作模式：{updated.get("cooperation_mode") or "-"} | 报价：{fmt_fee(updated)}')
+        print(f'- 资料链接：{updated.get("review_materials_url")}')
+        print(f'- 合作形式：{updated.get("review_format")}')
+        if updated.get('review_revision_note'):
+            print(f'- 复审补料说明：{updated.get("review_revision_note")}')
+    return 0
+
+
+def cmd_list(srv, args):
+    payload = {'limit': args.limit}
+    if args.project:
+        payload['project_id'] = args.project
+    if args.stage:
+        if len(args.stage) == 1:
+            payload['current_stage'] = args.stage[0]
+        else:
+            payload['stages'] = args.stage
+    if args.decision:
+        payload['brand_decision'] = args.decision
+    if args.review_status:
+        payload['review_status'] = args.review_status
+    if args.mode:
+        payload['cooperation_mode'] = args.mode
+    if args.ready:
+        payload['ready_for_review'] = True
+    elif args.not_ready:
+        payload['ready_for_review'] = False
+    if args.search:
+        payload['search'] = args.search
+
+    result = srv.call('list_project_media', payload)
+    if args.json:
+        print_json(result)
+        return 0
+    print(f'共匹配 {result["total"]} 条（展示 {result["returned"]} 条）：')
+    print_table(
+        ['ID', '媒体', '平台与体量', '阶段', '甲方结论', '模式 / 报价', '说明 / 下一步'],
+        [[
+            r['id'],
+            truncate(r.get('media_name') or r.get('name'), 26),
+            truncate(fmt_reach(r), 26),
+            r.get('current_stage') or '-',
+            r.get('brand_decision') or '-',
+            f'{r.get("cooperation_mode") or "-"} / {fmt_fee(r)}',
+            truncate(r.get('review_decision_reason') or r.get('next_action') or r.get('review_format'), 36),
+        ] for r in result['items']],
+    )
+    return 0
+
+
+def cmd_digest(srv, args):
+    rows = srv.project_rows(args.project)
+    now = mcp_server.dt.datetime.now(mcp_server.dt.timezone.utc)
+    advanced = {'05 合作条件确认', '06 已确认合作', '07 寄样运输中', '08 测评与待发布', '09 已上线', '10 暂缓／结束'}
+
+    due_rows, ready_rows, needs_info_rows, pending_rows, confirming_rows, gap_rows = [], [], [], [], [], []
+    unread_count = 0
+    for row in rows:
+        due = row.get('cNextFollowUp')
+        is_due = False
+        if due:
+            try:
+                is_due = mcp_server.parse_time(due) <= now
+            except ValueError:
+                is_due = False
+        if row.get('cHasUnreadReply'):
+            unread_count += 1
+        if row.get('cHasUnreadReply') or is_due:
+            due_rows.append(row)
+
+        has_pack = bool((row.get('cReviewMaterialsUrl') or '').strip()
+                        and (row.get('cReviewFormat') or '').strip()
+                        and (row.get('cReviewBrief') or '').strip())
+        can_submit = (row.get('cCurrentStage') not in advanced
+                      and row.get('cReviewStatus') not in ('审核中', '已通过')
+                      and row.get('cBrandDecision') not in ('待审核', '已通过'))
+        if has_pack and can_submit:
+            ready_rows.append(row)
+        if row.get('cBrandDecision') == '需补充资料':
+            needs_info_rows.append(row)
+        if row.get('cBrandDecision') == '待定':
+            pending_rows.append(row)
+        if row.get('cCurrentStage') == '05 合作条件确认':
+            confirming_rows.append(row)
+        if row.get('cDataGaps'):
+            gap_rows.append(row)
+
+    due_rows.sort(key=lambda r: (not r.get('cHasUnreadReply', False), r.get('cNextFollowUp') or '9999'))
+    by_recent = lambda items: sorted(items, key=lambda r: (r.get('modifiedAt') or r.get('createdAt') or ''), reverse=True)
+    ready_rows = by_recent(ready_rows)
+    needs_info_rows = by_recent(needs_info_rows)
+    pending_rows = by_recent(pending_rows)
+    confirming_rows = by_recent(confirming_rows)
+
+    summary = {
+        'unread_replies': unread_count,
+        'due_followups': len(due_rows),
+        'ready_for_review': len(ready_rows),
+        'needs_info': len(needs_info_rows),
+        'pending_decision': len(pending_rows),
+        'confirming_cooperation': len(confirming_rows),
+        'data_gaps': len(gap_rows),
+    }
+    report = {
+        'summary': summary,
+        'due_followups': srv.enrich(due_rows[:10]),
+        'ready_for_review': srv.enrich(ready_rows[:15]),
+        'needs_info': srv.enrich(needs_info_rows[:15]),
+        'pending_decision': srv.enrich(pending_rows[:15]),
+        'confirming_cooperation': srv.enrich(confirming_rows[:15]),
+        'data_gaps': srv.enrich(gap_rows[:10]),
+    }
+    if args.json:
+        print_json(report)
+        return 0
+
+    print('=== PR 项目执行简报 ===')
+    print(f'- 未读回复 / 到期跟进：{summary["unread_replies"]} 未读 / {summary["due_followups"]} 待跟进')
+    print(f'- 已备齐待人工放行送审：{summary["ready_for_review"]} 家')
+    print(f'- 甲方退回需补充资料：{summary["needs_info"]} 家 | 甲方待定：{summary["pending_decision"]} 家')
+    print(f'- 甲方已通过待确认条件(05)：{summary["confirming_cooperation"]} 家')
+    print(f'- 存在资料缺口：{summary["data_gaps"]} 家')
+
+    for title, items, col_fn in [
+        ('待人工批量送审（已备齐 3 件套）', report['ready_for_review'],
+         lambda r: [r['id'], truncate(r.get('media_name') or r.get('name'), 24), fmt_reach(r), fmt_fee(r), truncate(r.get('review_format'), 26)]),
+        ('甲方退回：需补充资料', report['needs_info'],
+         lambda r: [r['id'], truncate(r.get('media_name') or r.get('name'), 24), fmt_reach(r), fmt_fee(r), truncate(r.get('review_decision_reason'), 34)]),
+        ('甲方已通过：待确认合作条件与收件地址', report['confirming_cooperation'],
+         lambda r: [r['id'], truncate(r.get('media_name') or r.get('name'), 24), r.get('cooperation_mode') or '-', fmt_fee(r), truncate(r.get('next_action'), 30)]),
+    ]:
+        if items:
+            print(f'\n## {title}')
+            print_table(['ID', '媒体', '体量 / 模式', '报价', '要点 / 意见'], [col_fn(r) for r in items])
+    return 0
+
+
+def cmd_update(srv, args):
+    fields = {}
+    if args.fields_json:
+        try:
+            loaded = json.loads(args.fields_json)
+        except json.JSONDecodeError as err:
+            raise mcp_server.ToolError(f'Invalid --fields-json: {err}') from None
+        if not isinstance(loaded, dict):
+            raise mcp_server.ToolError('--fields-json must be a JSON object.')
+        fields.update(loaded)
+    mapping = {
+        'current_stage': args.stage,
+        'waiting_on': args.waiting_on,
+        'next_action': args.next_action,
+        'next_follow_up': args.next_follow_up,
+        'cooperation_mode': args.mode,
+        'sample_sku': args.sample_sku,
+        'shipping_recipient': args.recipient,
+        'shipping_address': args.address,
+        'shipping_carrier': args.carrier,
+        'tracking_numbers': args.tracking,
+        'review_revision_note': args.revision_note,
+    }
+    for key, val in mapping.items():
+        if val is not None:
+            fields[key] = val
+    updated = srv.call('update_project_media', {'project_media_id': args.project_media_id, 'fields': fields})
+    if args.json:
+        print_json(updated)
+    else:
+        print(f'[OK] 已更新项目媒体 {updated["id"]}（阶段：{updated.get("current_stage") or "-"}）')
+    return 0
+
+
+def cmd_followups(srv, args):
+    payload = {}
+    if args.project:
+        payload['project_id'] = args.project
+    if args.due_before:
+        payload['due_before'] = args.due_before
+    rows = srv.call('list_due_followups', payload)
+    if args.json:
+        print_json(rows)
+        return 0
+    print_table(
+        ['ID', '媒体', '未读', '下次跟进(UTC)', '阶段', '下一步'],
+        [[r['id'], truncate(r.get('media_name') or r.get('name'), 24),
+          '是' if r.get('has_unread_reply') else '-', r.get('next_follow_up') or '-',
+          r.get('current_stage') or '-', truncate(r.get('next_action'), 30)] for r in rows],
+    )
+    return 0
+
+
+def cmd_gaps(srv, args):
+    payload = {'project_id': args.project} if args.project else {}
+    rows = srv.call('list_data_gaps', payload)
+    if args.json:
+        print_json(rows)
+        return 0
+    print_table(
+        ['ID', '媒体', '阶段', '资料缺口', '下一步'],
+        [[r['id'], truncate(r.get('media_name') or r.get('name'), 24), r.get('current_stage') or '-',
+          ', '.join(r.get('data_gaps') or []), truncate(r.get('next_action'), 28)] for r in rows],
+    )
+    return 0
+
+
+def cmd_coverage(srv, args):
+    coverage = {'name': args.name, 'coverage_url': args.url, 'published_on': args.date}
+    for key, val in [
+        ('content_type', args.content_type), ('sentiment', args.sentiment),
+        ('data_nature', args.data_nature), ('data_source', args.data_source),
+        ('estimated_views', args.estimated_views), ('actual_reads', args.reads),
+        ('actual_views', args.views), ('engagement', args.engagement),
+    ]:
+        if val is not None:
+            coverage[key] = val
+    saved = srv.call('record_coverage', {'project_media_id': args.project_media_id, 'coverage': coverage})
+    if args.json:
+        print_json(saved)
+    else:
+        print(f'[OK] 已登记上线报道：{saved["id"]} | {saved.get("name")} ({saved.get("published_on")})')
+    return 0
+
+
+def cmd_note(srv, args):
+    saved = srv.call('post_stream_note', {
+        'entity_type': args.entity_type, 'entity_id': args.entity_id,
+        'text': args.text, 'source': args.source,
+    })
+    if args.json:
+        print_json(saved)
+    else:
+        print(f'[OK] 已记录动态备注：{saved["id"]}')
+    return 0
+
+
+def build_parser():
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument('--json', action='store_true', help='以 JSON 格式输出结果')
+    common.add_argument('--crm-url', dest='crm_url', default=None, help='覆盖 ESPOCRM_URL')
+    common.add_argument('--api-key', dest='crm_api_key', default=None, help='覆盖 ESPOCRM_API_KEY')
+
+    parser = argparse.ArgumentParser(
+        prog='prcrm',
+        description='215lab PR CRM 命令行工具（与 PR Agent MCP 共用风控与社媒归一化内核）',
+        parents=[common],
+    )
+    sub = parser.add_subparsers(dest='command', required=True)
+
+    sub.add_parser('doctor', parents=[common], help='检查 CRM 连接与 API Key 权限')
+    sub.add_parser('upgrade', parents=[common], help='从 GitHub 拉取最新版 CLI、MCP 与 Skill')
+    sub.add_parser('projects', parents=[common], help='列出全部 PR 项目')
+
+    p_rule = sub.add_parser('rulebook', parents=[common], help='查看项目完整规则与准入门槛')
+    p_rule.add_argument('project_id')
+
+    p_dedupe = sub.add_parser('dedupe', parents=[common], help='跨全库去重与三层风控检查')
+    p_dedupe.add_argument('--website')
+    p_dedupe.add_argument('--domain')
+    p_dedupe.add_argument('--name')
+    p_dedupe.add_argument('--email', action='append', help='联系人邮箱（可重复或逗号分隔）')
+    p_dedupe.add_argument('--project', help='项目 ID（检查是否已入该项目）')
+
+    p_onboard = sub.add_parser('onboard-creator', parents=[common], help='一键完成：去重风控 → 建档网红与联系人 → 加入项目')
+    p_onboard.add_argument('--project', required=True, help='PR 项目 ID')
+    p_onboard.add_argument('--name', required=True, help='网红/媒体名称')
+    p_onboard.add_argument('--website', required=True, help='官网或社媒频道主页链接（如 https://youtube.com/@handle）')
+    p_onboard.add_argument('--email', help='联系邮箱')
+    p_onboard.add_argument('--contact-name', help='联系人姓名/称呼')
+    p_onboard.add_argument('--editorial-beat', help='内容领域/专长')
+    p_onboard.add_argument('--preferred-channel', help='偏好沟通渠道')
+    p_onboard.add_argument('--entity-type', default='社媒创作者', help='实体类型（默认：社媒创作者）')
+    p_onboard.add_argument('--platform', help='主平台（YouTube / Instagram / TikTok / Website / Podcast / Multi-platform）')
+    p_onboard.add_argument('--followers', type=int, help='粉丝数')
+    p_onboard.add_argument('--avg-views', type=int, help='平均播放量')
+    p_onboard.add_argument('--monthly-visits', type=float, help='月访问量')
+    p_onboard.add_argument('--market', action='append', help='市场（可重复或逗号分隔）')
+    p_onboard.add_argument('--languages', action='append', help='语言（可重复或逗号分隔）')
+    p_onboard.add_argument('--media-types', action='append', help='媒体类型标签（可重复或逗号分隔）')
+    p_onboard.add_argument('--audience', help='受众概况')
+    p_onboard.add_argument('--content-focus', help='内容方向')
+    p_onboard.add_argument('--source-notes', help='资料来源与依据')
+    p_onboard.add_argument('--stage', default='01 候选媒体', help='初始阶段（默认：01 候选媒体）')
+    p_onboard.add_argument('--mode', help='合作模式')
+    p_onboard.add_argument('--next-action', help='下一步行动')
+    p_onboard.add_argument('--dry-run', action='store_true', help='仅预演查重结果，不写入 CRM')
+    p_onboard.add_argument('--force-fuzzy', action='store_true', help='已人工确认模糊候选非重复，继续入库')
+
+    p_prep = sub.add_parser('prep-review', parents=[common], help='一键填齐送审三件套与报价，置为待人工放行送审')
+    p_prep.add_argument('project_media_id', help='项目媒体 ID')
+    p_prep.add_argument('--url', required=True, help='送审资料链接（频道主页 / Media Kit）')
+    p_prep.add_argument('--format', required=True, help='初步合作形式')
+    p_prep.add_argument('--brief', required=True, help='送审说明与推荐理由')
+    p_prep.add_argument('--revision-note', help='复审补料/修订说明（甲方复审对照用）')
+    p_prep.add_argument('--mode', help='合作模式（免费独立测评 / 样机置换 / 付费合作 / 联盟分销 / 混合模式）')
+    p_prep.add_argument('--fee', type=float, help='媒体报价')
+    p_prep.add_argument('--currency', help='币种（EUR / USD / GBP / CNY）')
+    p_prep.add_argument('--approved-budget', type=float, help='核准预算')
+    p_prep.add_argument('--deliverables', help='交付权益')
+    p_prep.add_argument('--usage-rights', help='素材授权')
+    p_prep.add_argument('--exclusivity', help='排他条款')
+    p_prep.add_argument('--stage', default='04 登记与审核', help='阶段（默认：04 登记与审核）')
+    p_prep.add_argument('--waiting-on', default='我方跟进', help='等待方（默认：我方跟进）')
+    p_prep.add_argument('--next-action', help='下一步行动')
+
+    p_list = sub.add_parser('list', parents=[common], help='按阶段、甲方结论、送审准备度或关键词查询项目媒体')
+    p_list.add_argument('--project', help='项目 ID')
+    p_list.add_argument('--stage', action='append', help='按阶段筛选（可重复）')
+    p_list.add_argument('--decision', help='按甲方结论筛选（待审核 / 已通过 / 需补充资料 / 待定 / 未通过）')
+    p_list.add_argument('--review-status', help='按审核状态筛选')
+    p_list.add_argument('--mode', help='按合作模式筛选')
+    p_list.add_argument('--ready', action='store_true', help='仅看已备齐送审 3 件套、待人工批量放行的记录')
+    p_list.add_argument('--not-ready', action='store_true', help='仅看尚未备齐送审或已结束的记录')
+    p_list.add_argument('--search', help='关键词搜索')
+    p_list.add_argument('--limit', type=int, default=50, help='最多返回条数（1-200，默认 50）')
+
+    p_digest = sub.add_parser('digest', parents=[common], help='一键生成项目执行简报（未读/待放行/需补料/待确认）')
+    p_digest.add_argument('--project', help='项目 ID')
+
+    p_upd = sub.add_parser('update', parents=[common], help='更新项目媒体字段')
+    p_upd.add_argument('project_media_id')
+    p_upd.add_argument('--fields-json', help='JSON 对象形式的语义字段')
+    p_upd.add_argument('--stage')
+    p_upd.add_argument('--waiting-on')
+    p_upd.add_argument('--next-action')
+    p_upd.add_argument('--next-follow-up')
+    p_upd.add_argument('--mode')
+    p_upd.add_argument('--sample-sku')
+    p_upd.add_argument('--recipient')
+    p_upd.add_argument('--address')
+    p_upd.add_argument('--carrier')
+    p_upd.add_argument('--tracking')
+    p_upd.add_argument('--revision-note')
+
+    p_fu = sub.add_parser('followups', parents=[common], help='列出未读回复与到期跟进')
+    p_fu.add_argument('--project')
+    p_fu.add_argument('--due-before')
+
+    p_gaps = sub.add_parser('gaps', parents=[common], help='列出存在资料缺口的项目媒体')
+    p_gaps.add_argument('--project')
+
+    p_cov = sub.add_parser('coverage', parents=[common], help='为已上线项目媒体登记报道成果')
+    p_cov.add_argument('project_media_id')
+    p_cov.add_argument('--name', required=True, help='报道标题')
+    p_cov.add_argument('--url', required=True, help='报道链接')
+    p_cov.add_argument('--date', required=True, help='发布日期（YYYY-MM-DD 或 ISO datetime）')
+    p_cov.add_argument('--content-type')
+    p_cov.add_argument('--sentiment')
+    p_cov.add_argument('--data-nature')
+    p_cov.add_argument('--data-source')
+    p_cov.add_argument('--estimated-views', type=float)
+    p_cov.add_argument('--reads', type=float)
+    p_cov.add_argument('--views', type=float)
+    p_cov.add_argument('--engagement', type=float)
+
+    p_note = sub.add_parser('note', parents=[common], help='向动态流写入带来源的审计备注')
+    p_note.add_argument('entity_type', choices=['CPrProject', 'CPrProjectMedia', 'Account'])
+    p_note.add_argument('entity_id')
+    p_note.add_argument('--text', required=True)
+    p_note.add_argument('--source', required=True)
+
+    return parser
+
+
+def run_cli(argv=None, server=None):
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.command == 'upgrade':
+        return cmd_upgrade(args)
+    if server is None:
+        srv, resolved_url, has_key = build_server(args.crm_url, args.crm_api_key)
+    else:
+        srv, resolved_url, has_key = server, server.api.url, bool(server.api.key)
+
+    handlers = {
+        'doctor': lambda: cmd_doctor(srv, args, resolved_url, has_key),
+        'projects': lambda: cmd_projects(srv, args),
+        'rulebook': lambda: cmd_rulebook(srv, args),
+        'dedupe': lambda: cmd_dedupe(srv, args),
+        'onboard-creator': lambda: cmd_onboard_creator(srv, args),
+        'prep-review': lambda: cmd_prep_review(srv, args),
+        'list': lambda: cmd_list(srv, args),
+        'digest': lambda: cmd_digest(srv, args),
+        'update': lambda: cmd_update(srv, args),
+        'followups': lambda: cmd_followups(srv, args),
+        'gaps': lambda: cmd_gaps(srv, args),
+        'coverage': lambda: cmd_coverage(srv, args),
+        'note': lambda: cmd_note(srv, args),
+    }
+    try:
+        return handlers[args.command]()
+    except mcp_server.ToolError as err:
+        if args.json:
+            print_json({'ok': False, 'error': str(err)}, stream=sys.stderr)
+        else:
+            print(f'[ERROR] {err}', file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(run_cli())

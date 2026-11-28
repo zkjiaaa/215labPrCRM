@@ -1,0 +1,60 @@
+{
+    "fields": {
+        "cAllowedChannels": "允许渠道",
+        "cBlockedChannels": "禁止渠道",
+        "cMinMonthlyVisits": "最低月访问量",
+        "cMinFollowers": "最低粉丝数",
+        "cMinAvgViews": "最低平均播放量",
+        "cPaidPolicy": "付费政策",
+        "cDefaultSamplePolicy": "默认样机政策",
+        "cSenderEmail": "发件邮箱",
+        "cSenderName": "发件人名称",
+        "cProductSkuCatalog": "产品 SKU 档案",
+        "cFactSheetUrl": "产品资料链接",
+        "cRulebookSummary": "执行规则摘要"
+    },
+    "options": {
+        "cAllowedChannels": {
+            "网站编辑媒体": "网站编辑媒体",
+            "YouTube": "YouTube",
+            "Instagram": "Instagram",
+            "TikTok": "TikTok",
+            "Podcast": "Podcast",
+            "Blog": "Blog",
+            "Deal/导购": "Deal/导购"
+        },
+        "cBlockedChannels": {
+            "网站编辑媒体": "网站编辑媒体",
+            "YouTube": "YouTube",
+            "Instagram": "Instagram",
+            "TikTok": "TikTok",
+            "Podcast": "Podcast",
+            "Blog": "Blog",
+            "Deal/导购": "Deal/导购"
+        },
+        "cPaidPolicy": {
+            "严禁付费": "严禁付费",
+            "仅评估报价": "仅评估报价",
+            "允许预算内付费": "允许预算内付费"
+        },
+        "cDefaultSamplePolicy": {
+            "永久留样且我方包物流": "永久留样且我方包物流",
+            "需退回": "需退回",
+            "按单家确认": "按单家确认",
+            "不涉及样机": "不涉及样机"
+        }
+    },
+    "labels": {
+        "基本资料": "基本资料",
+        "体量与受众口径": "体量与受众口径",
+        "多渠道/社媒资料": "多渠道/社媒资料",
+        "来源与核验": "来源与核验",
+        "项目资料": "项目资料",
+        "执行规则与产品档案": "执行规则与产品档案",
+        "外联与跟进状态": "外联与跟进状态",
+        "合作条件与样机物流": "合作条件与样机物流",
+        "付费合作条款": "付费合作条款",
+        "联盟合作配置": "联盟合作配置",
+        "项目选媒与风控": "项目选媒与风控"
+    }
+}

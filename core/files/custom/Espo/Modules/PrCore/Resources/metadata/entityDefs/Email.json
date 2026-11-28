@@ -1,0 +1,12 @@
+{
+    "fields": {
+        "cPrOutreachSyncState": {
+            "type": "jsonObject",
+            "readOnly": true,
+            "utility": true,
+            "directAccessDisabled": true,
+            "exportDisabled": true,
+            "importDisabled": true
+        }
+    }
+}

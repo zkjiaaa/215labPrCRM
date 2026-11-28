@@ -1,0 +1,49 @@
+.pr-project-switcher {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-block: 0 12px;
+}
+
+.pr-project-switcher-pill {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-radius: 999px;
+}
+
+.pr-project-switcher-pill.active,
+.pr-project-switcher-pill.active:hover,
+.pr-project-switcher-pill.active:focus {
+    background-color: var(--btn-primary-bg, #2459b8);
+    border-color: var(--btn-primary-border, #2459b8);
+    color: var(--btn-primary-color, #fff);
+    font-weight: 600;
+}
+
+.pr-project-switcher-mine {
+    display: inline-block;
+    margin-inline-start: 6px;
+    font-size: 0.85em;
+    opacity: 0.75;
+}
+
+.pr-project-switcher-pill.active .pr-project-switcher-mine {
+    opacity: 0.92;
+    color: inherit;
+}
+
+.pr-project-switcher-more {
+    width: auto;
+    max-width: min(100%, 16rem);
+}
+
+.pr-project-switcher-more[hidden] {
+    display: none;
+}
+
+.pr-project-switcher-more.active {
+    border-color: var(--btn-primary-border, #2459b8);
+    font-weight: 600;
+}

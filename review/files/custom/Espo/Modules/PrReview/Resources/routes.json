@@ -1,0 +1,7 @@
+[
+    {
+        "route": "/PrReview/:kind/:id",
+        "method": "post",
+        "actionClassName": "Espo\\Modules\\PrReview\\Api\\InternalAction"
+    }
+]

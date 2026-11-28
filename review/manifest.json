@@ -1,0 +1,13 @@
+{
+    "name": "215lab PR Review",
+    "version": "1.7.0",
+    "acceptableVersions": [
+        "10.1.4"
+    ],
+    "php": [
+        ">=8.3"
+    ],
+    "releaseDate": "2026-11-28",
+    "author": "215lab",
+    "description": "Four-tab client portal and scoped warehouse shipping workspace for the 215lab PR CRM, with fast decision actions, undo, comparison table/drawer, inline tracking entry, and CRM batch submission."
+}

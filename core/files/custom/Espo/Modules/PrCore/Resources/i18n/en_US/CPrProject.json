@@ -1,0 +1,60 @@
+{
+    "fields": {
+        "cAllowedChannels": "Allowed Channels",
+        "cBlockedChannels": "Blocked Channels",
+        "cMinMonthlyVisits": "Minimum Monthly Visits",
+        "cMinFollowers": "Minimum Followers",
+        "cMinAvgViews": "Minimum Average Views",
+        "cPaidPolicy": "Paid Cooperation Policy",
+        "cDefaultSamplePolicy": "Default Sample Policy",
+        "cSenderEmail": "Sender Email",
+        "cSenderName": "Sender Name",
+        "cProductSkuCatalog": "Product SKU Catalog",
+        "cFactSheetUrl": "Fact Sheet URL",
+        "cRulebookSummary": "Rulebook Summary"
+    },
+    "options": {
+        "cAllowedChannels": {
+            "网站编辑媒体": "Editorial Websites",
+            "YouTube": "YouTube",
+            "Instagram": "Instagram",
+            "TikTok": "TikTok",
+            "Podcast": "Podcast",
+            "Blog": "Blog",
+            "Deal/导购": "Deals / Shopping Guides"
+        },
+        "cBlockedChannels": {
+            "网站编辑媒体": "Editorial Websites",
+            "YouTube": "YouTube",
+            "Instagram": "Instagram",
+            "TikTok": "TikTok",
+            "Podcast": "Podcast",
+            "Blog": "Blog",
+            "Deal/导购": "Deals / Shopping Guides"
+        },
+        "cPaidPolicy": {
+            "严禁付费": "Paid Cooperation Prohibited",
+            "仅评估报价": "Evaluate Quotes Only",
+            "允许预算内付费": "Paid Within Budget Allowed"
+        },
+        "cDefaultSamplePolicy": {
+            "永久留样且我方包物流": "Permanent Sample; We Cover Shipping",
+            "需退回": "Return Required",
+            "按单家确认": "Confirm per Outlet",
+            "不涉及样机": "No Sample Involved"
+        }
+    },
+    "labels": {
+        "基本资料": "Basic Information",
+        "体量与受众口径": "Traffic and Audience",
+        "多渠道/社媒资料": "Channels and Social Media",
+        "来源与核验": "Sources and Verification",
+        "项目资料": "Project Information",
+        "执行规则与产品档案": "Execution Rules and Product Catalog",
+        "外联与跟进状态": "Outreach and Follow-up",
+        "合作条件与样机物流": "Cooperation and Sample Logistics",
+        "付费合作条款": "Paid Cooperation Terms",
+        "联盟合作配置": "Affiliate Configuration",
+        "项目选媒与风控": "Project Selection and Risk Controls"
+    }
+}

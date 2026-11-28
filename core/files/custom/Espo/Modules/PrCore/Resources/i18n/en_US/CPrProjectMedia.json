@@ -1,0 +1,133 @@
+{
+    "fields": {
+        "cCooperationMode": "Cooperation Mode",
+        "cFirstContactDate": "First Contact At",
+        "cLastContactDate": "Last Contact At",
+        "cFollowUpCount": "Follow-up Count",
+        "cDeliveryIssue": "Delivery Issue",
+        "cDataGaps": "Data Gaps",
+        "cReconsiderationStatus": "Reconsideration Status",
+        "cProjectExclusionReason": "Project Exclusion Reason",
+        "cConfirmedAt": "Confirmed At",
+        "cCountInCooperation": "Count in Cooperation",
+        "cHasUnreadReply": "Has Unread Reply",
+        "cSampleSku": "Sample SKU",
+        "cSampleRetention": "Sample Retention",
+        "cShippingRecipient": "Shipping Recipient",
+        "cShippingAddress": "Shipping Address",
+        "cShippingCarrier": "Shipping Carrier",
+        "cTrackingNumbers": "Tracking Numbers",
+        "cShippedAt": "Shipped On",
+        "cDeliveredAt": "Delivered On",
+        "cExpectedPublishWindow": "Expected Publish Window",
+        "cEmbargoDate": "Embargo Date",
+        "cQuotedFee": "Quoted Fee",
+        "cFeeCurrency": "Fee Currency",
+        "cDeliverables": "Deliverables",
+        "cUsageRights": "Usage Rights",
+        "cExclusivityTerms": "Exclusivity Terms",
+        "cApprovedBudget": "Approved Budget",
+        "cPaymentStatus": "Payment Status",
+        "cAffiliatePlatform": "Affiliate Platform",
+        "cAffiliateAccountId": "Affiliate Account ID",
+        "cCommissionRate": "Commission Rate",
+        "cPromoCode": "Promo Code",
+        "cPromoCodeExpiresAt": "Promo Code Expiry Date",
+        "cTrackingUrl": "Tracking URL",
+        "cWaitingOn": "Waiting On"
+    },
+    "options": {
+        "cCooperationMode": {
+            "免费独立测评": "Independent Unpaid Review",
+            "样机置换": "Sample Barter",
+            "付费合作": "Paid Cooperation",
+            "联盟分销": "Affiliate",
+            "混合模式": "Mixed"
+        },
+        "cDeliveryIssue": {
+            "正常": "Normal",
+            "退信硬失败": "Hard Bounce",
+            "入口无效": "Invalid Contact Entry",
+            "需核实": "Verification Required"
+        },
+        "cDataGaps": {
+            "缺流量口径": "Missing Traffic Definition",
+            "缺受众画像": "Missing Audience Profile",
+            "缺Media Kit": "Missing Media Kit",
+            "缺收件地址": "Missing Shipping Address",
+            "缺SKU确认": "Missing SKU Confirmation",
+            "缺报价或权益": "Missing Quote or Rights",
+            "缺上线链接": "Missing Published URL"
+        },
+        "cReconsiderationStatus": {
+            "无": "None",
+            "可补证复议": "Evidence Can Be Resubmitted",
+            "补证中": "Gathering Evidence",
+            "已提交复议": "Reconsideration Submitted"
+        },
+        "cSampleRetention": {
+            "永久留样": "Permanent Sample",
+            "需退回": "Return Required",
+            "不涉及样机": "No Sample Involved"
+        },
+        "cFeeCurrency": {
+            "EUR": "EUR",
+            "USD": "USD",
+            "GBP": "GBP",
+            "CNY": "CNY"
+        },
+        "cPaymentStatus": {
+            "无需付款": "No Payment Required",
+            "待核准": "Pending Approval",
+            "已核准待付": "Approved; Awaiting Payment",
+            "部分已付": "Partially Paid",
+            "已结清": "Paid in Full"
+        },
+        "cWaitingOn": {
+            "我方跟进": "Our Follow-up",
+            "媒体回复": "Media Reply",
+            "同事/内部协助": "Colleague / Internal Support",
+            "品牌决定": "Brand Decision",
+            "用户决定": "User Decision",
+            "物流发货": "Shipping",
+            "待核实": "To Verify",
+            "暂停": "Paused",
+            "已完成": "Completed"
+        }
+    },
+    "labels": {
+        "基本资料": "Basic Information",
+        "体量与受众口径": "Traffic and Audience",
+        "多渠道/社媒资料": "Channels and Social Media",
+        "来源与核验": "Sources and Verification",
+        "项目资料": "Project Information",
+        "执行规则与产品档案": "Execution Rules and Product Catalog",
+        "外联与跟进状态": "Outreach and Follow-up",
+        "合作条件与样机物流": "Cooperation and Sample Logistics",
+        "付费合作条款": "Paid Cooperation Terms",
+        "联盟合作配置": "Affiliate Configuration",
+        "项目选媒与风控": "Project Selection and Risk Controls"
+    },
+    "presetFilters": {
+        "myFollowUps": "My Follow-ups",
+        "needsAttention": "Review and Decisions Needed",
+        "activeCooperation": "Interest and Cooperation",
+        "sampleAndPublish": "Samples and Pending Publication",
+        "overdueFollowUp": "Overdue Follow-ups",
+        "reconsideration": "Reconsideration",
+        "researchPool": "Research Pool"
+    },
+    "links": {
+        "coverages": "Coverages"
+    },
+    "boolFilters": {
+        "onlyMyProjects": "Only My Projects"
+    },
+    "projectSwitcher": {
+        "all": "All Projects",
+        "myProjects": "My Projects",
+        "mine": "Mine",
+        "more": "More Projects",
+        "label": "Filter by Project"
+    }
+}

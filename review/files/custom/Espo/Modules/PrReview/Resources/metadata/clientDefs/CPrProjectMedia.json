@@ -1,0 +1,49 @@
+{
+    "detailActionList": [
+        "__APPEND__",
+        {
+            "name": "submitForReview",
+            "labelTranslation": "CPrProjectMedia.labels.submitForReview",
+            "handler": "pr-review:handlers/pr-review",
+            "actionFunction": "submitForReview",
+            "iconClass": "fas fa-paper-plane",
+            "acl": "edit"
+        },
+        {
+            "name": "reviewHistory",
+            "labelTranslation": "CPrProjectMedia.labels.reviewHistory",
+            "handler": "pr-review:handlers/pr-review",
+            "actionFunction": "reviewHistory",
+            "iconClass": "fas fa-clipboard-list"
+        }
+    ],
+    "modalDetailActionList": [
+        "__APPEND__",
+        {
+            "name": "submitForReview",
+            "labelTranslation": "CPrProjectMedia.labels.submitForReview",
+            "handler": "pr-review:handlers/pr-review",
+            "actionFunction": "submitForReview",
+            "iconClass": "fas fa-paper-plane",
+            "acl": "edit"
+        },
+        {
+            "name": "reviewHistory",
+            "labelTranslation": "CPrProjectMedia.labels.reviewHistory",
+            "handler": "pr-review:handlers/pr-review",
+            "actionFunction": "reviewHistory",
+            "iconClass": "fas fa-clipboard-list"
+        }
+    ],
+    "massActionList": [
+        "__APPEND__",
+        "massSubmitForReview"
+    ],
+    "massActionDefs": {
+        "massSubmitForReview": {
+            "acl": "edit",
+            "handler": "pr-review:handlers/pr-review",
+            "actionFunction": "massSubmitForReview"
+        }
+    }
+}

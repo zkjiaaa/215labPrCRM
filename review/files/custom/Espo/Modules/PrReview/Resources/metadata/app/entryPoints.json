@@ -1,0 +1,7 @@
+{
+    "prReview": {
+        "className": "Espo\\Modules\\PrReview\\EntryPoints\\PrReview",
+        "noAuth": true,
+        "allowedMethods": ["get", "post"]
+    }
+}

@@ -1,0 +1,90 @@
+{
+    "fields": {
+        "cEntityType": {
+            "type": "enum",
+            "options": [
+                "编辑网站",
+                "社媒创作者",
+                "混合媒体",
+                "出版集团或MCN代理"
+            ]
+        },
+        "cNormalizedDomain": {
+            "type": "varchar",
+            "maxLength": 255
+        },
+        "cAliasDomains": {
+            "type": "text"
+        },
+        "cOutreachPolicy": {
+            "type": "enum",
+            "options": [
+                "允许主动建联",
+                "仅限合作邀请",
+                "明确拒收主动PR",
+                "需人工核实"
+            ],
+            "default": "允许主动建联"
+        },
+        "cPrimaryPlatform": {
+            "type": "enum",
+            "options": [
+                "Website",
+                "YouTube",
+                "Instagram",
+                "TikTok",
+                "Podcast",
+                "Multi-platform"
+            ]
+        },
+        "cFollowerCount": {
+            "type": "int",
+            "min": 0
+        },
+        "cAvgViews": {
+            "type": "int",
+            "min": 0
+        },
+        "cLastActiveDate": {
+            "type": "date"
+        },
+        "cTrafficMetricType": {
+            "type": "enum",
+            "options": [
+                "Visits",
+                "UV",
+                "PV",
+                "未注明"
+            ]
+        },
+        "cTrafficScope": {
+            "type": "enum",
+            "options": [
+                "单站",
+                "集团",
+                "含App",
+                "未注明"
+            ]
+        },
+        "cTrafficPeriod": {
+            "type": "varchar",
+            "maxLength": 64
+        },
+        "cTrafficSourceType": {
+            "type": "enum",
+            "options": [
+                "媒体自报",
+                "官方认证",
+                "第三方估算",
+                "未注明"
+            ]
+        }
+    },
+    "indexes": {
+        "cNormalizedDomain": {
+            "columns": [
+                "cNormalizedDomain"
+            ]
+        }
+    }
+}

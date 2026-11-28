@@ -1,0 +1,14 @@
+{
+    "fields": {
+        "cReviewMaterialsUrl": {"type": "url", "maxLength": 1024, "protocolRequired": true},
+        "cReviewFormat": {"type": "varchar", "maxLength": 220},
+        "cReviewBrief": {"type": "text", "maxLength": 4000},
+        "cReviewRevisionNote": {"type": "text", "maxLength": 2000},
+        "cReviewSubmissionId": {"type": "varchar", "maxLength": 36, "readOnly": true, "notExportable": true},
+        "cReviewDecisionReason": {"type": "text", "readOnly": true},
+        "cReviewDecisionAt": {"type": "datetime", "readOnly": true},
+        "cReviewSubmittedAt": {"type": "datetime", "readOnly": true},
+        "cBrandDecision": {"readOnly": true},
+        "cReviewStatus": {"readOnly": true}
+    }
+}

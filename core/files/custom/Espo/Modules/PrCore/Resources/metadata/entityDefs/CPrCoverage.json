@@ -1,0 +1,14 @@
+{
+    "fields": {
+        "projectMedia": {
+            "type": "link"
+        }
+    },
+    "links": {
+        "projectMedia": {
+            "type": "belongsTo",
+            "entity": "CPrProjectMedia",
+            "foreign": "coverages"
+        }
+    }
+}

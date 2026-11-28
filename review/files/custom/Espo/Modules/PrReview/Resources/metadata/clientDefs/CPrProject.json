@@ -1,0 +1,24 @@
+{
+    "detailActionList": [
+        "__APPEND__",
+        {
+            "name": "manageLink",
+            "labelTranslation": "CPrProject.labels.manageLink",
+            "handler": "pr-review:handlers/pr-review",
+            "actionFunction": "manageLink",
+            "iconClass": "fas fa-link",
+            "acl": "edit"
+        }
+    ],
+    "modalDetailActionList": [
+        "__APPEND__",
+        {
+            "name": "manageLink",
+            "labelTranslation": "CPrProject.labels.manageLink",
+            "handler": "pr-review:handlers/pr-review",
+            "actionFunction": "manageLink",
+            "iconClass": "fas fa-link",
+            "acl": "edit"
+        }
+    ]
+}

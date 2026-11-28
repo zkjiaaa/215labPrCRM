@@ -1,0 +1,21 @@
+{
+    "iconClass": "fas fa-bullhorn",
+    "color": "#5b8def",
+    "relationshipPanels": {
+        "mediaPool": {
+            "layout": "list",
+            "viewList": true,
+            "create": true,
+            "select": false,
+            "filterList": [
+                "needsAttention",
+                "activeCooperation",
+                "sampleAndPublish",
+                "overdueFollowUp",
+                "myFollowUps",
+                "reconsideration",
+                "researchPool"
+            ]
+        }
+    }
+}

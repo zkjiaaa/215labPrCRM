@@ -1,0 +1,75 @@
+{
+    "fields": {
+        "cAllowedChannels": {
+            "type": "multiEnum",
+            "options": [
+                "网站编辑媒体",
+                "YouTube",
+                "Instagram",
+                "TikTok",
+                "Podcast",
+                "Blog",
+                "Deal/导购"
+            ]
+        },
+        "cBlockedChannels": {
+            "type": "multiEnum",
+            "options": [
+                "网站编辑媒体",
+                "YouTube",
+                "Instagram",
+                "TikTok",
+                "Podcast",
+                "Blog",
+                "Deal/导购"
+            ]
+        },
+        "cMinMonthlyVisits": {
+            "type": "int",
+            "min": 0
+        },
+        "cMinFollowers": {
+            "type": "int",
+            "min": 0
+        },
+        "cMinAvgViews": {
+            "type": "int",
+            "min": 0
+        },
+        "cPaidPolicy": {
+            "type": "enum",
+            "options": [
+                "严禁付费",
+                "仅评估报价",
+                "允许预算内付费"
+            ]
+        },
+        "cDefaultSamplePolicy": {
+            "type": "enum",
+            "options": [
+                "永久留样且我方包物流",
+                "需退回",
+                "按单家确认",
+                "不涉及样机"
+            ]
+        },
+        "cSenderEmail": {
+            "type": "varchar",
+            "maxLength": 255
+        },
+        "cSenderName": {
+            "type": "varchar",
+            "maxLength": 100
+        },
+        "cProductSkuCatalog": {
+            "type": "text"
+        },
+        "cFactSheetUrl": {
+            "type": "url",
+            "maxLength": 1024
+        },
+        "cRulebookSummary": {
+            "type": "text"
+        }
+    }
+}

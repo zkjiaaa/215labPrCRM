@@ -1,0 +1,19 @@
+{
+    "labels": {
+        "submitForReview": "提交甲方审核",
+        "reviewHistory": "甲方审核记录",
+        "massSubmitForReview": "批量提交甲方审核"
+    },
+    "massActions": {
+        "massSubmitForReview": "批量提交甲方审核"
+    },
+    "fields": {
+        "cReviewMaterialsUrl": "送审资料链接",
+        "cReviewFormat": "初步合作形式",
+        "cReviewBrief": "送审说明与推荐理由",
+        "cReviewRevisionNote": "本次补料 / 修订说明",
+        "cReviewDecisionReason": "甲方审核理由",
+        "cReviewDecisionAt": "甲方决定时间",
+        "cReviewSubmittedAt": "提交审核时间"
+    }
+}

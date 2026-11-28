@@ -1,0 +1,14 @@
+{
+    "primaryFilterClassNameMap": {
+        "myFollowUps": "Espo\\Modules\\PrCore\\Classes\\Select\\CPrProjectMedia\\PrimaryFilters\\MyFollowUps",
+        "needsAttention": "Espo\\Modules\\PrCore\\Classes\\Select\\CPrProjectMedia\\PrimaryFilters\\NeedsAttention",
+        "activeCooperation": "Espo\\Modules\\PrCore\\Classes\\Select\\CPrProjectMedia\\PrimaryFilters\\ActiveCooperation",
+        "sampleAndPublish": "Espo\\Modules\\PrCore\\Classes\\Select\\CPrProjectMedia\\PrimaryFilters\\SampleAndPublish",
+        "overdueFollowUp": "Espo\\Modules\\PrCore\\Classes\\Select\\CPrProjectMedia\\PrimaryFilters\\OverdueFollowUp",
+        "reconsideration": "Espo\\Modules\\PrCore\\Classes\\Select\\CPrProjectMedia\\PrimaryFilters\\Reconsideration",
+        "researchPool": "Espo\\Modules\\PrCore\\Classes\\Select\\CPrProjectMedia\\PrimaryFilters\\ResearchPool"
+    },
+    "boolFilterClassNameMap": {
+        "onlyMyProjects": "Espo\\Modules\\PrCore\\Classes\\Select\\CPrProjectMedia\\BoolFilters\\OnlyMyProjects"
+    }
+}

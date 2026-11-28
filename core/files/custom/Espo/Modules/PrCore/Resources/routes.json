@@ -1,0 +1,12 @@
+[
+    {
+        "route": "/PrNotification/list",
+        "method": "get",
+        "actionClassName": "Espo\\Modules\\PrCore\\Api\\NotificationAction"
+    },
+    {
+        "route": "/PrNotification/markRead",
+        "method": "post",
+        "actionClassName": "Espo\\Modules\\PrCore\\Api\\NotificationAction"
+    }
+]

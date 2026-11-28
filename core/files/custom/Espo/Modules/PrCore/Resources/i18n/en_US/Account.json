@@ -1,0 +1,70 @@
+{
+    "fields": {
+        "cEntityType": "Entity Type",
+        "cNormalizedDomain": "Normalized Domain",
+        "cAliasDomains": "Alias Domains / Related Sites or Channels",
+        "cOutreachPolicy": "Outreach Policy",
+        "cPrimaryPlatform": "Primary Platform",
+        "cFollowerCount": "Follower Count",
+        "cAvgViews": "Average Views",
+        "cLastActiveDate": "Last Active Date",
+        "cTrafficMetricType": "Traffic Metric Type",
+        "cTrafficScope": "Traffic Scope",
+        "cTrafficPeriod": "Traffic Period",
+        "cTrafficSourceType": "Traffic Source Type",
+        "parent": "Parent Group / MCN Agency"
+    },
+    "options": {
+        "cEntityType": {
+            "编辑网站": "Editorial Website",
+            "社媒创作者": "Social Creator",
+            "混合媒体": "Hybrid Media",
+            "出版集团或MCN代理": "Publishing Group / MCN Agency"
+        },
+        "cOutreachPolicy": {
+            "允许主动建联": "Proactive Outreach Allowed",
+            "仅限合作邀请": "Cooperation Invitations Only",
+            "明确拒收主动PR": "Unsolicited PR Refused",
+            "需人工核实": "Manual Verification Required"
+        },
+        "cPrimaryPlatform": {
+            "Website": "Website",
+            "YouTube": "YouTube",
+            "Instagram": "Instagram",
+            "TikTok": "TikTok",
+            "Podcast": "Podcast",
+            "Multi-platform": "Multi-platform"
+        },
+        "cTrafficMetricType": {
+            "Visits": "Visits",
+            "UV": "UV",
+            "PV": "PV",
+            "未注明": "Unspecified"
+        },
+        "cTrafficScope": {
+            "单站": "Single Site",
+            "集团": "Group",
+            "含App": "Including App",
+            "未注明": "Unspecified"
+        },
+        "cTrafficSourceType": {
+            "媒体自报": "Media Reported",
+            "官方认证": "Officially Verified",
+            "第三方估算": "Third-party Estimate",
+            "未注明": "Unspecified"
+        }
+    },
+    "labels": {
+        "基本资料": "Basic Information",
+        "体量与受众口径": "Traffic and Audience",
+        "多渠道/社媒资料": "Channels and Social Media",
+        "来源与核验": "Sources and Verification",
+        "项目资料": "Project Information",
+        "执行规则与产品档案": "Execution Rules and Product Catalog",
+        "外联与跟进状态": "Outreach and Follow-up",
+        "合作条件与样机物流": "Cooperation and Sample Logistics",
+        "付费合作条款": "Paid Cooperation Terms",
+        "联盟合作配置": "Affiliate Configuration",
+        "项目选媒与风控": "Project Selection and Risk Controls"
+    }
+}

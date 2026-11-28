@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PR 项目 · 甲方项目门户</title>
+  <link rel="stylesheet" href="client/custom/modules/pr-review/src/pr-review/review.css?v=1.7.0">
+  <script src="client/custom/modules/pr-review/src/pr-review/review.js?v=1.7.0" defer></script>
+</head>
+<body>
+  <main>
+    <header class="portal-header">
+      <div class="portal-header-top">
+        <p class="context"><span class="brand-pill">215lab</span> <span id="portal-role-label">甲方项目门户</span></p>
+        <div class="header-actions">
+          <label class="header-actor">操作人
+            <input id="header-actor-input" type="text" name="actorName" maxlength="60" placeholder="设置称呼">
+          </label>
+          <button id="copy-review-summary-btn" class="button-secondary" type="button" hidden>复制审核摘要</button>
+          <button id="help-guide-btn" class="button-secondary" type="button" aria-haspopup="dialog">? 使用指南</button>
+        </div>
+      </div>
+      <div class="project-heading">
+        <h1 id="project">PR 项目</h1>
+        <span id="project-status" class="status" hidden></span>
+      </div>
+      <p id="project-meta"></p>
+      <div id="goal-progress" hidden>
+        <p id="goal-progress-label"></p>
+        <div id="goal-progress-track" role="progressbar" aria-label="合作达成进度" aria-valuemin="0" aria-valuemax="100">
+          <div id="goal-progress-fill"></div>
+        </div>
+      </div>
+    </header>
+    <div id="onboarding-banner" class="onboarding-banner" role="region" aria-label="快速上手提示" hidden>
+      <p id="onboarding-text">欢迎使用项目门户：在「待审核」可直接点击按钮拍板，结果实时同步给项目团队并支持短时撤销。</p>
+      <div class="onboarding-actions">
+        <button id="onboarding-tour-btn" class="button-secondary" type="button">查看 30 秒导览</button>
+        <button id="onboarding-dismiss-btn" class="button-text" type="button">知道了</button>
+      </div>
+    </div>
+    <div id="kpis" class="kpis" role="group" aria-label="项目概况" hidden>
+      <div id="kpi-target" class="kpi"><span>目标合作</span><strong data-count="targetCount"></strong></div>
+      <button id="kpi-pending-review" class="kpi" type="button" data-scope="full" aria-controls="panel-pending-review">
+        <span>待审核</span><strong data-count="awaitingReview"></strong>
+      </button>
+      <button id="kpi-followup" class="kpi" type="button" data-scope="full" aria-controls="panel-history">
+        <span>待定 / 补资料</span><strong data-count="followupCount"></strong>
+      </button>
+      <button id="kpi-confirmed" class="kpi" type="button" aria-controls="panel-cooperation">
+        <span>已确认合作</span><strong data-count="confirmedCount"></strong>
+        <small id="kpi-confirming-note" class="kpi-sub" hidden></small>
+      </button>
+      <button id="kpi-pending-ship" class="kpi" type="button" data-scope="shipping" aria-controls="panel-cooperation" hidden>
+        <span>待寄样</span><strong data-count="pendingShipCount"></strong>
+      </button>
+      <button id="kpi-shipping" class="kpi" type="button" aria-controls="panel-cooperation">
+        <span>寄样与测评中</span><strong data-count="inProgressShipping"></strong>
+      </button>
+      <button id="kpi-coverage" class="kpi" type="button" data-scope="full" aria-controls="panel-coverage">
+        <span>已上线报道</span><strong data-count="publishedCount"></strong>
+      </button>
+    </div>
+    <div id="notice" tabindex="-1" aria-describedby="notice-message" hidden>
+      <span id="notice-icon" aria-hidden="true"></span>
+      <p id="notice-message"></p>
+      <button id="notice-action" class="button-secondary notice-action" type="button" hidden></button>
+      <button id="notice-close" type="button" aria-label="关闭通知">×</button>
+    </div>
+    <span id="notice-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
+    <div id="portal-tabs" class="tabs" role="tablist" aria-label="项目内容">
+      <button id="tab-pending-review" type="button" role="tab" data-scope="full" aria-selected="true" aria-controls="panel-pending-review">
+        待审核 <span class="count" hidden></span>
+      </button>
+      <button id="tab-history" type="button" role="tab" data-scope="full" aria-selected="false" aria-controls="panel-history" tabindex="-1">
+        审核记录 <span class="count" hidden></span>
+      </button>
+      <button id="tab-cooperation" type="button" role="tab" aria-selected="false" aria-controls="panel-cooperation" tabindex="-1">
+        合作与寄样进度 <span class="count" hidden></span>
+      </button>
+      <button id="tab-coverage" type="button" role="tab" data-scope="full" aria-selected="false" aria-controls="panel-coverage" tabindex="-1">
+        已上线报道 <span class="count" hidden></span>
+      </button>
+    </div>
+    <section id="panel-pending-review" role="tabpanel" aria-labelledby="tab-pending-review" tabindex="0">
+      <p class="section-note">仅展示需要您当前拍板的新送审媒体；点击按钮即可保存并移入「审核记录」，提交后支持短时撤销。</p>
+      <div id="pending-toolbar" class="toolbar" hidden>
+        <div class="toolbar-heading">
+          <div id="pending-filters" class="filters" role="group" aria-label="筛选待审核媒体">
+            <button type="button" data-filter="all" aria-pressed="true">全部 <span class="count"></span></button>
+            <button type="button" data-filter="resubmitted" aria-pressed="false">复审（已补料） <span class="count"></span></button>
+            <button type="button" data-filter="paid" aria-pressed="false">付费 / 混合 <span class="count"></span></button>
+            <button type="button" data-filter="free" aria-pressed="false">免费合作 <span class="count"></span></button>
+          </div>
+          <div class="view-switch pending-view-switch" role="group" aria-label="待审核显示方式">
+            <button type="button" data-pending-view="cards" aria-pressed="true" aria-controls="pending-reviews">卡片</button>
+            <button type="button" data-pending-view="table" aria-pressed="false" aria-controls="pending-reviews">对比表格</button>
+          </div>
+        </div>
+        <div class="toolbar-actions">
+          <div class="search" role="search" aria-label="搜索待审核媒体">
+            <input id="pending-search" type="search" aria-label="搜索待审核媒体" aria-controls="pending-reviews" placeholder="搜索媒体名称、市场、合作形式、送审说明…" autocomplete="off">
+            <button class="button-secondary search-clear" type="button" hidden>清空</button>
+            <span class="search-count" role="status"></span>
+          </div>
+          <div class="pending-selects">
+            <label class="inline-select" id="pending-market-wrap" hidden>
+              <span>市场</span>
+              <select id="pending-market-filter" aria-label="按市场筛选待审核媒体">
+                <option value="all">全部市场</option>
+              </select>
+            </label>
+            <label class="inline-select">
+              <span>排序</span>
+              <select id="pending-sort" aria-label="待审核媒体排序">
+                <option value="newest">最新送审</option>
+                <option value="visits_desc">月访量 高→低</option>
+                <option value="followers_desc">粉丝量 高→低</option>
+                <option value="fee_asc">报价 低→高</option>
+                <option value="fee_desc">报价 高→低</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div id="pending-budget-summary" class="budget-summary" hidden></div>
+      </div>
+      <div id="pending-table-header" class="pending-table-header" aria-hidden="true" hidden>
+        <span>媒体与市场</span>
+        <span>合作模式与报价</span>
+        <span>核心体量</span>
+        <span>推荐要点</span>
+        <span>快捷操作</span>
+      </div>
+      <div id="pending-reviews" class="cards"></div>
+      <div id="pending-review-empty" class="empty" hidden>
+        <p id="pending-empty-text">当前没有新的待审核媒体。</p>
+        <div class="empty-actions">
+          <button id="jump-to-history" class="button-secondary" type="button" hidden>查看审核记录</button>
+          <button id="empty-copy-summary" class="button-secondary" type="button" hidden>复制本次审核摘要</button>
+        </div>
+      </div>
+    </section>
+    <section id="panel-history" role="tabpanel" aria-labelledby="tab-history" tabindex="0" hidden>
+      <p class="section-note">汇总全部已处理媒体；对「待定」或「需补充资料」的媒体，可点击「修改决定」更新结论。</p>
+      <div id="history-toolbar" class="toolbar" hidden>
+        <div class="toolbar-heading">
+          <div id="history-filters" class="filters" role="group" aria-label="筛选审核状态">
+            <button type="button" data-filter="all" aria-pressed="true">全部 <span class="count"></span></button>
+            <button type="button" data-filter="followup" aria-pressed="false">待定 / 补资料 <span class="count"></span></button>
+            <button type="button" data-filter="pending" aria-pressed="false">待定 <span class="count"></span></button>
+            <button type="button" data-filter="needs_info" aria-pressed="false">需补充资料 <span class="count"></span></button>
+            <button type="button" data-filter="approved" aria-pressed="false">已通过 <span class="count"></span></button>
+            <button type="button" data-filter="rejected" aria-pressed="false">不通过 <span class="count"></span></button>
+          </div>
+          <div class="view-switch" role="group" aria-label="审核记录显示方式">
+            <button type="button" data-view="cards" aria-pressed="true" aria-controls="history">卡片</button>
+            <button type="button" data-view="compact" aria-pressed="false" aria-controls="history">紧凑列表</button>
+          </div>
+        </div>
+        <div class="search" role="search" aria-label="搜索审核记录">
+          <input id="history-search" type="search" aria-label="搜索审核记录" aria-controls="history" placeholder="搜索媒体名称、市场、合作形式、送审说明或审核意见…" autocomplete="off">
+          <button class="button-secondary search-clear" type="button" hidden>清空</button>
+          <span class="search-count" role="status"></span>
+        </div>
+      </div>
+      <div id="history" class="cards"></div>
+      <p id="history-empty" class="empty" hidden></p>
+    </section>
+    <section id="panel-cooperation" role="tabpanel" aria-labelledby="tab-cooperation" tabindex="0" hidden>
+      <p class="section-note" id="cooperation-section-note">展示已通过审核的媒体、收件信息与寄样进度；物流同事可直接填写或更新运单号，切换「紧凑列表」支持行内回车连填。</p>
+      <div id="cooperation-toolbar" class="toolbar" hidden>
+        <div class="toolbar-heading">
+          <div id="cooperation-filters" class="filters" role="group" aria-label="筛选寄样状态">
+            <button type="button" data-filter="all" aria-pressed="true">全部 <span class="count"></span></button>
+            <button type="button" data-filter="confirming" aria-pressed="false">待确认条件 <span class="count"></span></button>
+            <button type="button" data-filter="pending_ship" aria-pressed="false">待寄样 <span class="count"></span></button>
+            <button type="button" data-filter="in_transit" aria-pressed="false">运输中 <span class="count"></span></button>
+            <button type="button" data-filter="received" aria-pressed="false">已签收与测评中 <span class="count"></span></button>
+          </div>
+          <div class="view-switch" role="group" aria-label="合作与寄样进度显示方式">
+            <button type="button" data-view="cards" aria-pressed="true" aria-controls="cooperations">卡片</button>
+            <button type="button" data-view="compact" aria-pressed="false" aria-controls="cooperations">紧凑 / 快速填单</button>
+          </div>
+        </div>
+        <div class="toolbar-actions">
+          <div class="search" role="search" aria-label="搜索合作与寄样进度">
+            <input id="cooperation-search" type="search" aria-label="搜索合作与寄样进度" aria-controls="cooperations" placeholder="搜索媒体名称、市场、样机型号、承运商或运单号…" autocomplete="off">
+            <button class="button-secondary search-clear" type="button" hidden>清空</button>
+            <span class="search-count" role="status"></span>
+          </div>
+          <button class="button-secondary csv-export" type="button" disabled>导出当前清单 (CSV)</button>
+        </div>
+      </div>
+      <div id="cooperations" class="cards"></div>
+      <p id="cooperation-empty" class="empty" hidden></p>
+    </section>
+    <section id="panel-coverage" role="tabpanel" aria-labelledby="tab-coverage" tabindex="0" hidden>
+      <p class="section-note">本项目已上线报道与传播数据 · 只读</p>
+      <div id="coverage-toolbar" class="toolbar" hidden>
+        <div class="toolbar-actions">
+          <div class="search" role="search" aria-label="搜索已上线报道">
+            <input id="coverage-search" type="search" aria-label="搜索已上线报道" aria-controls="coverages" placeholder="搜索报道标题、媒体名称、合作类型或内容类型…" autocomplete="off">
+            <button class="button-secondary search-clear" type="button" hidden>清空</button>
+            <span class="search-count" role="status"></span>
+          </div>
+          <button class="button-secondary csv-export" type="button" disabled>导出报道汇总 (CSV)</button>
+        </div>
+      </div>
+      <div id="coverages" class="cards"></div>
+      <p id="coverage-empty" class="empty" hidden></p>
+    </section>
+    <footer>215lab · PR 项目协作门户</footer>
+  </main>
+  <template id="submission">
+    <article>
+      <div class="row">
+        <div class="card-title-group">
+          <h2 class="name"></h2>
+          <span class="round-badge" hidden></span>
+        </div>
+        <span class="status"></span>
+      </div>
+      <div class="card-details">
+        <div class="meta-chips"></div>
+        <p class="submitted-time" hidden>送审时间 <time></time></p>
+        <div class="commercial-box" hidden>
+          <div class="commercial-heading">
+            <strong>商业合作条款</strong>
+            <span class="commercial-fee-pill" hidden></span>
+          </div>
+          <dl class="metrics commercial-metrics"></dl>
+        </div>
+        <dl class="metrics"></dl>
+        <p class="format"></p>
+        <p class="brief"></p>
+        <button class="brief-toggle button-text" type="button" aria-expanded="false" hidden>展开全文</button>
+        <div class="materials">
+          <a class="website" target="_blank" rel="noopener noreferrer">媒体主页 ↗</a>
+          <a class="kit" target="_blank" rel="noopener noreferrer">查看送审资料 ↗</a>
+        </div>
+        <div class="feedback" hidden>
+          <div class="row feedback-heading">
+            <strong class="feedback-author">甲方意见</strong>
+            <p class="decision-time" hidden>决定时间 <time></time></p>
+          </div>
+          <p class="reason"></p>
+        </div>
+        <div class="resubmission-compare" hidden>
+          <div class="feedback previous-feedback" hidden>
+            <div class="row feedback-heading">
+              <strong>上一轮反馈（复审对照）</strong>
+              <span class="status"></span>
+            </div>
+            <p class="previous-meta" hidden><span class="previous-actor"></span><time></time></p>
+            <p class="reason"></p>
+          </div>
+          <div class="feedback revision-note-box" hidden>
+            <div class="row feedback-heading">
+              <strong>团队本次补料 / 修订说明</strong>
+            </div>
+            <p class="reason revision-note-text"></p>
+          </div>
+        </div>
+        <div class="quick-decision-bar" hidden>
+          <div class="decision-buttons" role="group" aria-label="审核操作">
+            <button type="button" class="decision-btn decision-btn-approved" data-decision="approved">✓ 通过</button>
+            <button type="button" class="decision-btn decision-btn-needs_info" data-decision="needs_info">需补充资料</button>
+            <button type="button" class="decision-btn decision-btn-pending" data-decision="pending">待定</button>
+            <button type="button" class="decision-btn decision-btn-rejected" data-decision="rejected">✕ 不通过</button>
+          </div>
+          <span class="quick-status" role="status"></span>
+        </div>
+        <button class="edit-decision button-secondary" type="button" aria-expanded="false" hidden>修改决定</button>
+        <form hidden>
+          <fieldset>
+            <legend>审核结果</legend>
+            <div class="choices">
+              <label><input type="radio" name="decision" value="approved" required>通过</label>
+              <label><input type="radio" name="decision" value="needs_info">需补充资料</label>
+              <label><input type="radio" name="decision" value="pending">待定</label>
+              <label><input type="radio" name="decision" value="rejected">不通过</label>
+            </div>
+            <div class="paid-confirm-box" hidden>
+              <strong>付费 / 混合合作预算确认</strong>
+              <p class="paid-confirm-summary"></p>
+            </div>
+            <p class="decision-hint" aria-live="polite"></p>
+            <div class="quick-reasons" hidden></div>
+            <label class="comment">
+              <span>理由或待补资料（选填）</span>
+              <textarea name="reason" rows="3" maxlength="2000"></textarea>
+            </label>
+            <div class="submit">
+              <button type="submit">保存结果</button>
+              <button type="button" class="button-secondary cancel-decision" hidden>取消</button>
+              <span role="status"></span>
+            </div>
+          </fieldset>
+        </form>
+      </div>
+    </article>
+  </template>
+  <datalist id="shipping-carriers">
+    <option value="DHL"></option>
+    <option value="UPS"></option>
+    <option value="DPD"></option>
+    <option value="FedEx"></option>
+    <option value="GLS"></option>
+    <option value="顺丰"></option>
+  </datalist>
+  <template id="shipping-form">
+    <form class="shipping-form" hidden>
+      <fieldset>
+        <div class="shipping-fields">
+          <label>承运商 <input type="text" name="shippingCarrier" list="shipping-carriers" maxlength="100" placeholder="可自由输入或选择（如 DHL / UPS / 顺丰）"></label>
+          <label>发货日期 <input type="date" name="shippedAt"></label>
+          <label>寄样状态
+            <select name="sampleStatus">
+              <option value="运输中">运输中（已发出）</option>
+              <option value="已签收">已签收</option>
+              <option value="待寄出">待寄出</option>
+            </select>
+          </label>
+          <label class="tracking-field">运单号
+            <textarea name="trackingNumbers" rows="2" maxlength="1000" placeholder="支持多箱换行填写；切回「待寄出」时留空可清空误填运单"></textarea>
+          </label>
+        </div>
+        <div class="submit">
+          <button type="submit">保存物流信息</button>
+          <span role="status"></span>
+        </div>
+      </fieldset>
+    </form>
+  </template>
+  <dialog id="actor-dialog" class="modal-dialog" aria-labelledby="actor-dialog-title">
+    <form id="actor-dialog-form" method="dialog">
+      <h2 id="actor-dialog-title">请先设置您的称呼</h2>
+      <p class="modal-desc">用于记录本次审核或物流操作人，仅需填写一次，之后自动记住。</p>
+      <label class="actor-dialog-field">
+        <span>操作人姓名 / 称呼</span>
+        <input id="actor-dialog-input" type="text" maxlength="60" placeholder="例如：Lisa / 品牌部-张敏 / 仓库-王明" required>
+      </label>
+      <div class="modal-actions">
+        <button id="actor-dialog-cancel" class="button-secondary" type="button">取消</button>
+        <button id="actor-dialog-confirm" type="submit">确认并继续</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="review-drawer" class="review-drawer" aria-labelledby="drawer-title">
+    <div class="drawer-shell">
+      <header class="drawer-header">
+        <div class="drawer-nav">
+          <button id="drawer-prev" class="button-secondary" type="button">← 上一家</button>
+          <span id="drawer-position" class="count"></span>
+          <button id="drawer-next" class="button-secondary" type="button">下一家 →</button>
+        </div>
+        <button id="drawer-close" class="button-secondary" type="button" aria-label="关闭详情抽屉">关闭 ×</button>
+      </header>
+      <div id="drawer-body" class="drawer-body">
+        <h2 id="drawer-title" class="sr-only">媒体审核详情</h2>
+      </div>
+    </div>
+  </dialog>
+  <template id="spotlight-tour">
+    <dialog class="review-tour" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-description">
+      <div class="tour-spotlight" aria-hidden="true"></div>
+      <div class="tour-popover">
+        <span id="tour-step" class="count"></span>
+        <h2 id="tour-title" tabindex="-1" aria-describedby="tour-step tour-description" autofocus></h2>
+        <p id="tour-description"></p>
+        <div class="tour-actions">
+          <button class="tour-skip button-secondary" type="button">跳过</button>
+          <button class="tour-back button-secondary" type="button">上一步</button>
+          <button class="tour-next" type="button">下一步</button>
+        </div>
+      </div>
+    </dialog>
+  </template>
+</body>
+</html>

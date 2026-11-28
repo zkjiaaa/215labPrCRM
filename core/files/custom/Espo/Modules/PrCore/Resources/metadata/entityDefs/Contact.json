@@ -1,0 +1,19 @@
+{
+    "fields": {
+        "cContactReachability": {
+            "type": "enum",
+            "options": [
+                "可达",
+                "退信硬失败",
+                "入口无效",
+                "退订拒联",
+                "待核实"
+            ],
+            "default": "待核实"
+        },
+        "cDoNotContact": {
+            "type": "bool",
+            "default": false
+        }
+    }
+}
