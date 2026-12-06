@@ -17,6 +17,7 @@ class Node {
         this.className = '';
         this.style = {};
         this.hidden = false;
+        this.disabled = false;
         this.value = '';
         this.type = '';
         this.parent = null;
@@ -85,6 +86,7 @@ class Node {
     focus() { this.focused = true; }
     select() {}
     dispatch(name, extra = {}) {
+        if (name === 'click' && this.disabled) return null;
         const event = {
             target: this,
             preventDefault() { this.defaultPrevented = true; },
@@ -96,9 +98,9 @@ class Node {
     }
 }
 
-const tick = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
+const tick = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 
-function setup({loggedIn = true, origin = 'https://pr.215lab.com', clipboard = true} = {}) {
+function setup({loggedIn = true, origin = 'https://pr.215lab.com', clipboard = true, initialKey = ''} = {}) {
     const body = new Node('body');
     const navRight = new Node('ul');
     navRight.className = 'nav navbar-nav navbar-right';
@@ -113,7 +115,12 @@ function setup({loggedIn = true, origin = 'https://pr.215lab.com', clipboard = t
 
     const docHandlers = {};
     const copied = [];
+    const apiCalls = [];
+    let storedKey = initialKey;
+    let seq = 1;
     let observerCb = null;
+
+    const mask = k => k.slice(0, 6) + '••••••••••••' + k.slice(-4);
     const document = {
         body,
         readyState: 'complete',
@@ -136,7 +143,38 @@ function setup({loggedIn = true, origin = 'https://pr.215lab.com', clipboard = t
         : {};
     const window = {
         location: {origin},
-        Espo: loggedIn ? {Ajax: {}} : undefined,
+        Espo: loggedIn ? {
+            Ajax: {
+                getRequest: async url => {
+                    apiCalls.push({method: 'GET', url});
+                    assert.equal(url, 'PrAiConnect/status');
+                    return {
+                        hasKey: Boolean(storedKey),
+                        maskedKey: storedKey ? mask(storedKey) : null,
+                        userName: 'Leanne <img src=x>',
+                        roleName: 'PR Agent',
+                    };
+                },
+                postRequest: async (url, payload) => {
+                    apiCalls.push({method: 'POST', url, payload});
+                    assert.equal(url, 'PrAiConnect/key');
+                    if (payload.action === 'revoke') {
+                        storedKey = '';
+                        return {hasKey: false, maskedKey: null, userName: 'Leanne <img src=x>', roleName: 'PR Agent'};
+                    }
+                    if (payload.action === 'rotate' || !storedKey) {
+                        storedKey = `personal_key_${seq++}_0123456789abcdef`;
+                    }
+                    return {
+                        hasKey: true,
+                        apiKey: storedKey,
+                        maskedKey: mask(storedKey),
+                        userName: 'Leanne <img src=x>',
+                        roleName: 'PR Agent',
+                    };
+                },
+            },
+        } : undefined,
         setTimeout: fn => { window.lastTimer = fn; return 1; },
         clearTimeout: () => {},
     };
@@ -147,7 +185,7 @@ function setup({loggedIn = true, origin = 'https://pr.215lab.com', clipboard = t
 
     vm.runInNewContext(source, {window, document, navigator, MutationObserver, Element: Node});
     return {
-        body, navRight, bellLi, window, document, copied,
+        body, navRight, bellLi, window, document, copied, apiCalls,
         trigger: () => body.querySelector('#pr-ai-connect-trigger'),
         backdrop: () => body.querySelector('#pr-ai-connect-backdrop'),
         modal: () => body.querySelector('#pr-ai-connect-modal'),
@@ -165,121 +203,136 @@ test('mounts navbar button before notifications bell only for logged-in internal
     assert.equal(anon.trigger(), null);
 
     const app = setup({loggedIn: true});
-    const trigger = app.trigger();
-    assert.ok(trigger);
+    assert.ok(app.trigger());
     assert.equal(app.navRight.children[0].getAttribute('data-item'), 'prAiConnect');
     assert.equal(app.navRight.children[1], app.bellLi);
 });
 
-test('opens modal with dynamic MCP URL, local API key stitching, copy and XSS safety', async () => {
-    const app = setup({origin: 'https://pr.215lab.com'});
+test('first-time self-service flow generates personal key, auto-fills prompt, and copies cleanly', async () => {
+    const app = setup({initialKey: ''});
     app.trigger().dispatch('click');
-    assert.equal(app.backdrop().hidden, false);
+    await tick();
+
+    assert.equal(app.apiCalls[0].method, 'GET');
+    assert.equal(app.modal().querySelector('.pr-ai-view-none').hidden, false);
+    assert.equal(app.modal().querySelector('.pr-ai-view-active').hidden, true);
+    assert.equal(app.modal().querySelector('img'), null);
+
+    // Click generate button
+    app.modal().querySelector('#pr-ai-generate-btn').dispatch('click');
+    await tick();
+    assert.equal(app.apiCalls[1].method, 'POST');
+    assert.equal(app.apiCalls[1].url, 'PrAiConnect/key');
+    assert.equal(app.apiCalls[1].payload.action, 'issue');
+    assert.equal(app.modal().querySelector('.pr-ai-view-active').hidden, false);
 
     const promptBox = app.modal().querySelector('.pr-ai-prompt-box');
     assert.match(promptBox.textContent, /https:\/\/pr\.215lab\.com\/mcp/);
-    assert.match(promptBox.textContent, /Authorization: Bearer <你的API_KEY>/);
+    assert.match(promptBox.textContent, /Bearer personal_key_1_0123456789abcdef/);
     assert.match(promptBox.textContent, /npx skills add zkjiaaa\/215labPrCRM --skill pr-crm-workflow/);
     assert.match(promptBox.textContent, /list_projects/);
 
-    const keyInput = app.modal().querySelector('#pr-ai-key-input');
-    assert.equal(keyInput.type, 'password');
-    keyInput.value = 'test-key-<img src=x>';
-    keyInput.dispatch('input');
-    assert.match(promptBox.textContent, /Bearer test-key-<img src=x>/);
-    assert.equal(app.modal().querySelector('img'), null);
-
-    // Toggle visibility & copy prompt
-    const toggleBtn = app.modal().querySelector('.pr-ai-key-toggle');
-    toggleBtn.dispatch('click');
-    assert.equal(keyInput.type, 'text');
-    assert.equal(toggleBtn.textContent, '隐藏');
-
-    app.modal().querySelector('.pr-ai-btn-primary').dispatch('click');
+    // Copy prompt
+    app.modal().querySelector('#pr-ai-copy-prompt-btn').dispatch('click');
     await tick();
     assert.equal(app.copied.length, 1);
-    assert.match(app.copied[0], /Bearer test-key-<img src=x>/);
-
-    // Clear key resets to placeholder
-    app.modal().querySelector('.pr-ai-btn-ghost').dispatch('click');
-    assert.equal(keyInput.value, '');
-    assert.match(promptBox.textContent, /Authorization: Bearer <你的API_KEY>/);
+    assert.match(app.copied[0], /Bearer personal_key_1_0123456789abcdef/);
 });
 
-test('manual config drawer toggles and switches across all 4 AI clients with fallback copy', () => {
-    const app = setup({clipboard: false});
+test('returning user sees masked key first; one-click copy fetches key, rotate/revoke require confirmation', async () => {
+    const app = setup({initialKey: 'existing_personal_key_abcdef012345'});
     app.trigger().dispatch('click');
-    const toggle = app.modal().querySelector('.pr-ai-manual-toggle');
-    const panel = app.modal().querySelector('.pr-ai-manual-panel');
-    assert.equal(panel.hidden, true);
-    toggle.dispatch('click');
-    assert.equal(panel.hidden, false);
+    await tick();
 
-    const code = app.modal().querySelector('.pr-ai-code');
-    assert.match(code.textContent, /"serverUrl": "https:\/\/pr\.215lab\.com\/mcp"/);
+    // Passive GET status must never expose raw key
+    assert.equal(app.modal().querySelector('.pr-ai-key-value').textContent, 'existi••••••••••••2345');
+    assert.doesNotMatch(app.modal().querySelector('.pr-ai-prompt-box').textContent, /existing_personal_key_abcdef012345/);
 
-    const tabs = app.modal().querySelectorAll('.pr-ai-tab');
-    tabs.find(t => t.getAttribute('data-client') === 'codex').dispatch('click');
-    assert.match(code.textContent, /bearer_token_env_var = "ESPOCRM_API_KEY"/);
-
-    tabs.find(t => t.getAttribute('data-client') === 'claude').dispatch('click');
-    assert.match(code.textContent, /claude mcp add --transport http pr-agent/);
-
-    tabs.find(t => t.getAttribute('data-client') === 'cursor').dispatch('click');
-    assert.match(code.textContent, /"type": "streamable-http"/);
-
-    app.modal().querySelector('.pr-ai-code-copy').dispatch('click');
+    // One-click copy fetches key via POST issue and copies complete prompt
+    app.modal().querySelector('#pr-ai-copy-prompt-btn').dispatch('click');
+    await tick();
     assert.equal(app.copied.length, 1);
-    assert.match(app.copied[0], /"streamable-http"/);
+    assert.match(app.copied[0], /Bearer existing_personal_key_abcdef012345/);
+
+    // Rotate with inline 2-step confirmation
+    app.modal().querySelector('#pr-ai-rotate-btn').dispatch('click');
+    assert.equal(app.modal().querySelector('.pr-ai-confirm').hidden, false);
+    app.modal().querySelector('#pr-ai-confirm-ok').dispatch('click');
+    await tick();
+    assert.equal(app.apiCalls.at(-1).payload.action, 'rotate');
+    assert.match(app.modal().querySelector('.pr-ai-prompt-box').textContent, /Bearer personal_key_1_0123456789abcdef/);
+
+    // Revoke with inline 2-step confirmation also wipes hidden keyDisplay immediately
+    app.modal().querySelector('#pr-ai-reveal-btn').dispatch('click');
+    await tick();
+    assert.match(app.modal().querySelector('.pr-ai-key-value').textContent, /personal_key_1/);
+    app.modal().querySelector('#pr-ai-revoke-btn').dispatch('click');
+    app.modal().querySelector('#pr-ai-confirm-ok').dispatch('click');
+    await tick();
+    assert.equal(app.apiCalls.at(-1).payload.action, 'revoke');
+    assert.equal(app.modal().querySelector('.pr-ai-view-none').hidden, false);
+    assert.equal(app.modal().querySelector('.pr-ai-view-active').hidden, true);
+    assert.equal(app.modal().querySelector('.pr-ai-key-value').textContent, '');
 });
 
-test('closes on Escape and backdrop click, and wipes key on logout unmount', () => {
-    const app = setup();
-    app.trigger().dispatch('click');
-    const keyInput = app.modal().querySelector('#pr-ai-key-input');
-    keyInput.value = 'secret-temp-key';
-    keyInput.dispatch('input');
+test('closing modal during in-flight POST resets busy state so reopened modal stays interactive', async () => {
+    const app = setup({initialKey: ''});
+    let resolvePost;
+    app.window.Espo.Ajax.postRequest = () => new Promise(r => { resolvePost = r; });
 
+    app.trigger().dispatch('click');
+    await tick();
+    app.modal().querySelector('#pr-ai-generate-btn').dispatch('click');
+    assert.equal(app.modal().querySelector('#pr-ai-generate-btn').disabled, true);
+
+    // Close mid-POST, reopen, and ensure button is interactive again
     app.keydown('Escape');
-    assert.equal(app.backdrop().hidden, true);
-
     app.trigger().dispatch('click');
-    assert.equal(app.backdrop().hidden, false);
-    app.backdrop().dispatch('click', {target: app.backdrop()});
-    assert.equal(app.backdrop().hidden, true);
+    await tick();
+    assert.equal(app.modal().querySelector('#pr-ai-generate-btn').disabled, false);
 
-    // Simulate logout (notifications button disappears): modal DOM + prompt/code text must be wiped
-    app.trigger().dispatch('click');
-    const promptBox = app.modal().querySelector('.pr-ai-prompt-box');
-    const manualCode = app.modal().querySelector('.pr-ai-code');
-    assert.match(promptBox.textContent, /secret-temp-key/);
-    assert.match(manualCode.textContent, /secret-temp-key/);
-    app.navRight.removeChild(app.bellLi);
-    app.mutate();
-    assert.equal(app.trigger(), null);
-    assert.equal(app.backdrop(), null);
-    assert.equal(keyInput.value, '');
-    assert.equal(promptBox.textContent, '');
-    assert.equal(manualCode.textContent, '');
+    // Late POST resolution from previous generation must not overwrite reopened modal
+    resolvePost({hasKey: true, apiKey: 'stale_late_key_0123456789', maskedKey: 'stale_••••••••••••6789'});
+    await tick();
+    assert.equal(app.modal().querySelector('.pr-ai-view-none').hidden, false);
 });
 
-test('shell-quotes API key in codex/claude snippets and reports copy failure cleanly', () => {
-    const app = setup({clipboard: false});
+test('manual config tabs shell-quote keys, report copy failure, and close/logout wipe plaintext DOM', async () => {
+    const app = setup({clipboard: false, initialKey: "k'$(whoami)\"x_0123456789"});
     app.document.execCommand = () => false;
     app.trigger().dispatch('click');
-    const keyInput = app.modal().querySelector('#pr-ai-key-input');
-    keyInput.value = "k'$(whoami)\"x";
-    keyInput.dispatch('input');
+    await tick();
 
+    // Reveal key
+    app.modal().querySelector('#pr-ai-reveal-btn').dispatch('click');
+    await tick();
+    assert.equal(app.modal().querySelector('.pr-ai-key-value').textContent, "k'$(whoami)\"x_0123456789");
+
+    // Manual drawer tabs + shell quoting
     app.modal().querySelector('.pr-ai-manual-toggle').dispatch('click');
     const code = app.modal().querySelector('.pr-ai-code');
     const tabs = app.modal().querySelectorAll('.pr-ai-tab');
     tabs.find(t => t.getAttribute('data-client') === 'codex').dispatch('click');
-    assert.match(code.textContent, /export ESPOCRM_API_KEY='k'\\''\$\(whoami\)"x'/);
+    assert.match(code.textContent, /export ESPOCRM_API_KEY='k'\\''\$\(whoami\)"x_0123456789'/);
     tabs.find(t => t.getAttribute('data-client') === 'claude').dispatch('click');
-    assert.match(code.textContent, /--header 'Authorization: Bearer k'\\''\$\(whoami\)"x'/);
+    assert.match(code.textContent, /--header 'Authorization: Bearer k'\\''\$\(whoami\)"x_0123456789'/);
 
-    const copyBtn = app.modal().querySelector('.pr-ai-btn-primary');
+    // Copy failure feedback
+    const copyBtn = app.modal().querySelector('#pr-ai-copy-prompt-btn');
     copyBtn.dispatch('click');
+    await tick();
     assert.match(copyBtn.querySelector('span').textContent, /手动复制/);
+
+    // Close modal wipes plaintext from hidden DOM
+    const promptBox = app.modal().querySelector('.pr-ai-prompt-box');
+    app.keydown('Escape');
+    assert.equal(app.backdrop().hidden, true);
+    assert.equal(promptBox.textContent, '');
+    assert.equal(code.textContent, '');
+
+    // Logout removes trigger and backdrop completely
+    app.navRight.removeChild(app.bellLi);
+    app.mutate();
+    assert.equal(app.trigger(), null);
+    assert.equal(app.backdrop(), null);
 });

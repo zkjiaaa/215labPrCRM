@@ -37,7 +37,7 @@ def verify():
     manifest = read(ROOT / 'manifest.json')
     assert (manifest['name'], manifest['version'], manifest['acceptableVersions'],
             manifest['php'], manifest['releaseDate']) == (
-                '215lab PR Core', '1.4.1', ['10.1.4'], ['>=8.3'], '2026-12-06')
+                '215lab PR Core', '1.4.2', ['10.1.4'], ['>=8.3'], '2026-12-06')
     assert read(RESOURCES / 'module.json')['order'] == 10
 
     expected_counts = {'Account': 16, 'Contact': 11, 'CPrProject': 18,
@@ -156,9 +156,16 @@ def verify():
     }
     routes = read(RESOURCES / 'routes.json')
     assert {(r['method'], r['route'], r['actionClassName']) for r in routes} == {
-        (method, '/PrNotification/' + action, 'Espo\\Modules\\PrCore\\Api\\NotificationAction')
-        for method, action in [('get', 'list'), ('post', 'markRead')]
+        ('get', '/PrNotification/list', 'Espo\\Modules\\PrCore\\Api\\NotificationAction'),
+        ('post', '/PrNotification/markRead', 'Espo\\Modules\\PrCore\\Api\\NotificationAction'),
+        ('get', '/PrAiConnect/status', 'Espo\\Modules\\PrCore\\Api\\AiConnectAction'),
+        ('post', '/PrAiConnect/key', 'Espo\\Modules\\PrCore\\Api\\AiConnectAction'),
     }
+    ai_service = (MODULE / 'Services/AiConnectService.php').read_text()
+    assert 'User::TYPE_REGULAR, User::TYPE_ADMIN' in ai_service and "'isAdmin' => false" in ai_service
+    assert 'bin2hex(random_bytes(32))' in ai_service and 'clearCache()' in ai_service
+    ai_hook = (MODULE / 'Hooks/User/SyncAiAgentActive.php').read_text()
+    assert 'implements AfterSave, AfterRemove' in ai_hook and 'revokeForOwnerId' in ai_hook
     notification_hook = (MODULE / 'Hooks/Notification/FilterAndDedup.php').read_text()
     assert 'implements AfterSave' in notification_hook and 'catch (Throwable $e)' in notification_hook
     assert "!$entity->isNew()" in notification_hook and 'deleteFromDb' in notification_hook

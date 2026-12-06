@@ -8,5 +8,15 @@
         "route": "/PrNotification/markRead",
         "method": "post",
         "actionClassName": "Espo\\Modules\\PrCore\\Api\\NotificationAction"
+    },
+    {
+        "route": "/PrAiConnect/status",
+        "method": "get",
+        "actionClassName": "Espo\\Modules\\PrCore\\Api\\AiConnectAction"
+    },
+    {
+        "route": "/PrAiConnect/key",
+        "method": "post",
+        "actionClassName": "Espo\\Modules\\PrCore\\Api\\AiConnectAction"
     }
 ]
