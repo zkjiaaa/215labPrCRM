@@ -21,11 +21,11 @@ if [[ -n "$SCRIPT_SOURCE" && -f "$SCRIPT_SOURCE" ]]; then
 fi
 
 if [[ ! -f "$INSTALL_DIR/bin/prcrm" ]]; then
-    echo ">>> 正在精简拉取 215lab PR CRM 客户端（仅 CLI / MCP / Skill）到 $INSTALL_DIR ..."
+    echo ">>> 正在精简拉取 215lab PR CRM 客户端（仅 CLI / MCP / Skill）到 ${INSTALL_DIR} ..."
     git clone --depth 1 --filter=blob:none --sparse "$REPO_URL" "$INSTALL_DIR"
-    git -C "$INSTALL_DIR" sparse-checkout set bin mcp .agents/skills/pr-crm-workflow scripts/install-client.sh
+    git -C "$INSTALL_DIR" sparse-checkout set bin mcp .agents/skills/pr-crm-workflow scripts
 else
-    echo ">>> 检测到已有目录：$INSTALL_DIR"
+    echo ">>> 检测到已有目录：${INSTALL_DIR}"
     if [[ -d "$INSTALL_DIR/.git" ]]; then
         git -C "$INSTALL_DIR" pull --ff-only || true
     fi
@@ -37,13 +37,13 @@ mkdir -p "$BIN_DIR" "$SKILLS_DIR" "$CONFIG_DIR"
 ln -sfn "$INSTALL_DIR/bin/prcrm" "$BIN_DIR/prcrm"
 ln -sfn "$INSTALL_DIR/.agents/skills/pr-crm-workflow" "$SKILLS_DIR/pr-crm-workflow"
 
-echo "[OK] CLI 已安装：$BIN_DIR/prcrm -> $INSTALL_DIR/bin/prcrm"
-echo "[OK] Skill 已安装：$SKILLS_DIR/pr-crm-workflow"
+echo "[OK] CLI 已安装：${BIN_DIR}/prcrm -> ${INSTALL_DIR}/bin/prcrm"
+echo "[OK] Skill 已安装：${SKILLS_DIR}/pr-crm-workflow"
 
 if [[ ":$PATH:" != *":$BIN_DIR:"* ]]; then
     echo ""
-    echo "[提示] $BIN_DIR 尚未在 PATH 中，请将下面一行加入 ~/.zshrc 或 ~/.bashrc："
-    echo "  export PATH=\"$BIN_DIR:\$PATH\""
+    echo "[提示] ${BIN_DIR} 尚未在 PATH 中，请将下面一行加入 ~/.zshrc 或 ~/.bashrc："
+    echo "  export PATH=\"${BIN_DIR}:\$PATH\""
 fi
 
 if [[ ! -f "$CONFIG_FILE" ]]; then
@@ -54,11 +54,11 @@ ESPOCRM_API_KEY=REPLACE_WITH_YOUR_PR_AGENT_API_KEY
 EOF
     chmod 600 "$CONFIG_FILE"
     echo ""
-    echo "[下一步] 已生成配置模板：$CONFIG_FILE（权限 600）"
+    echo "[下一步] 已生成配置模板：${CONFIG_FILE}（权限 600）"
     echo "  请将 ESPOCRM_URL 改为团队 CRM 地址、ESPOCRM_API_KEY 改为管理员分配的密钥，"
     echo "  然后运行：prcrm doctor"
 else
-    echo "[OK] 保留已有配置：$CONFIG_FILE"
+    echo "[OK] 保留已有配置：${CONFIG_FILE}"
     "$BIN_DIR/prcrm" doctor || true
 fi
 

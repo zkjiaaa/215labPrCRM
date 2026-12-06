@@ -93,6 +93,8 @@ def fmt_reach(row):
         parts.append('均播 ' + fmt_num(row['media_avg_views']))
     if row.get('media_monthly_visits') is not None:
         parts.append('月访 ' + fmt_num(row['media_monthly_visits']))
+    if row.get('media_tier'):
+        parts.append(str(row['media_tier']))
     return ' / '.join(parts) if parts else '-'
 
 
@@ -178,9 +180,14 @@ def cmd_projects(srv, args):
     if args.json:
         print_json(rows)
         return 0
+    def fmt_dates(row):
+        start, end = row.get('start_date') or '', row.get('end_date') or ''
+        if start and end:
+            return f'{start} ~ {end}'
+        return start or end or '-'
     print_table(
-        ['ID', '项目名称', '品牌', '状态', '目标市场', '目标数'],
-        [[r['id'], r.get('name'), r.get('brand') or '-', r.get('status') or '-',
+        ['ID', '项目名称', '品牌', '状态', '起止时间', '目标市场', '目标数'],
+        [[r['id'], r.get('name'), r.get('brand') or '-', r.get('status') or '-', fmt_dates(r),
           '/'.join(r.get('target_markets') or []) or '-', fmt_num(r.get('target_count'))] for r in rows],
     )
     return 0
@@ -193,7 +200,10 @@ def cmd_rulebook(srv, args):
         return 0
     print(f'项目：{rule.get("name")} ({rule["id"]})')
     for label, key in [
-        ('品牌', 'brand'), ('状态', 'status'), ('目标市场', 'target_markets'), ('目标合作数', 'target_count'),
+        ('品牌', 'brand'), ('状态', 'status'), ('项目开始日期', 'start_date'), ('项目结束日期', 'end_date'),
+        ('目标市场', 'target_markets'), ('目标合作数', 'target_count'),
+        ('核心竞品/对标品牌（Top 3）', 'competitor_brands'), ('对标竞品机型/SKU', 'competitor_products'),
+        ('众筹产品链接', 'crowdfunding_url'), ('众筹背书摘要', 'crowdfunding_note'),
         ('允许渠道', 'allowed_channels'), ('禁用渠道', 'blocked_channels'),
         ('最低月访', 'min_monthly_visits'), ('最低粉丝', 'min_followers'), ('最低均播', 'min_avg_views'),
         ('付费政策', 'paid_policy'), ('默认留样', 'default_sample_policy'),
@@ -290,6 +300,15 @@ def cmd_onboard_creator(srv, args):
         media['avg_views'] = args.avg_views
     if args.monthly_visits is not None:
         media['monthly_visits'] = args.monthly_visits
+    if args.media_tier:
+        media['media_tier'] = args.media_tier
+    if args.media_scope_type:
+        media['media_scope_type'] = args.media_scope_type
+    verticals = split_csv(args.verticals)
+    if verticals:
+        media['vertical_categories'] = verticals
+    if args.media_bio:
+        media['media_bio'] = args.media_bio
     markets = split_csv(args.market)
     if markets:
         media['market'] = markets
@@ -311,8 +330,30 @@ def cmd_onboard_creator(srv, args):
         contact = {'email': args.email}
         if args.contact_name:
             contact['last_name'] = args.contact_name
+        if args.contact_type:
+            contact['contact_type'] = args.contact_type
+        if args.role:
+            contact['editorial_role'] = args.role
+        if args.title:
+            contact['title'] = args.title
+        if args.department:
+            contact['editorial_department'] = args.department
+        beats = split_csv(args.beats)
+        if beats:
+            contact['beats'] = beats
         if args.editorial_beat:
             contact['editorial_beat'] = args.editorial_beat
+        if args.location:
+            contact['location'] = args.location
+        contact_languages = split_csv(args.contact_languages)
+        if contact_languages:
+            contact['languages'] = contact_languages
+        if args.editor_bio:
+            contact['editor_bio'] = args.editor_bio
+        if args.recent_articles:
+            contact['recent_articles'] = args.recent_articles
+        if args.author_page_url:
+            contact['author_page_url'] = args.author_page_url
         if args.preferred_channel:
             contact['preferred_channel'] = args.preferred_channel
 
@@ -668,10 +709,24 @@ def build_parser():
     p_onboard.add_argument('--name', required=True, help='网红/媒体名称')
     p_onboard.add_argument('--website', required=True, help='官网或社媒频道主页链接（如 https://youtube.com/@handle）')
     p_onboard.add_argument('--email', help='联系邮箱')
-    p_onboard.add_argument('--contact-name', help='联系人姓名/称呼')
-    p_onboard.add_argument('--editorial-beat', help='内容领域/专长')
+    p_onboard.add_argument('--contact-name', help='联系人姓名或编辑部门名称')
+    p_onboard.add_argument('--contact-type', help='联系人类型（个人编辑/记者 / 编辑部门/公共入口）')
+    p_onboard.add_argument('--role', help='联系人职位（Editor / Freelancer / Reviewer / Tester 等）')
+    p_onboard.add_argument('--title', help='具体头衔原文（如 Senior Smart Home Editor）')
+    p_onboard.add_argument('--department', help='所属部门/板块')
+    p_onboard.add_argument('--beats', action='append', help='擅长领域 Beats（可重复或逗号分隔）')
+    p_onboard.add_argument('--editorial-beat', help='细分领域补充')
+    p_onboard.add_argument('--location', help='联系人所在地区')
+    p_onboard.add_argument('--contact-languages', action='append', help='编辑写作语言（可重复或逗号分隔）')
+    p_onboard.add_argument('--editor-bio', help='编辑简介（Bio）')
+    p_onboard.add_argument('--recent-articles', help='近期代表作')
+    p_onboard.add_argument('--author-page-url', help='作者主页 / Muck Rack 链接')
     p_onboard.add_argument('--preferred-channel', help='偏好沟通渠道')
     p_onboard.add_argument('--entity-type', default='社媒创作者', help='实体类型（默认：社媒创作者）')
+    p_onboard.add_argument('--media-scope-type', help='媒体定位（综合型媒体 / 垂类专业媒体 / 评测与导购媒体等）')
+    p_onboard.add_argument('--verticals', action='append', help='覆盖垂类（如 智能家居,3C/消费电子）')
+    p_onboard.add_argument('--media-bio', help='媒体简介')
+    p_onboard.add_argument('--media-tier', help='媒体量级（Tier 1A / Tier 1B / Tier 2 / Tier 2B / Tier 2C / Tier 3 / 待评估）')
     p_onboard.add_argument('--platform', help='主平台（YouTube / Instagram / TikTok / Website / Podcast / Multi-platform）')
     p_onboard.add_argument('--followers', type=int, help='粉丝数')
     p_onboard.add_argument('--avg-views', type=int, help='平均播放量')

@@ -61,6 +61,32 @@ services:
       retries: 5
       start_period: 10s
 
+  mcp:
+    image: python:3.12-alpine
+    read_only: true
+    user: "65534:65534"
+    command: ["python3", "-B", "/app/mcp/http_server.py"]
+    environment:
+      ESPOCRM_URL: http://espocrm:80
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "8091"
+      MCP_ALLOWED_ORIGINS: http://127.0.0.1:8090,https://pr.215lab.com
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./mcp:/app/mcp:ro
+    ports:
+      - "127.0.0.1:8091:8091"
+    restart: unless-stopped
+    depends_on:
+      espocrm:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8091/mcp/health', timeout=3).read()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
 volumes:
   database:
   espocrm-data:

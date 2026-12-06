@@ -47,11 +47,14 @@ class CliTests(unittest.TestCase):
 
         code, out, _ = self.run_cli(['projects'])
         self.assertEqual(code, 0)
-        self.assertIn('| p1 | PR | Brand |', out)
+        self.assertIn('| p1 | PR | Brand | 进行中 | 2026-11-01 ~ 2027-02-28 |', out)
 
         code, out, _ = self.run_cli(['rulebook', 'p1'])
         self.assertEqual(code, 0)
         self.assertIn('严禁付费', out)
+        self.assertIn('2026-11-01', out)
+        self.assertIn('Roborock, Dreame, Ecovacs', out)
+        self.assertIn('kickstarter.com', out)
 
     def test_onboard_creator_guards_dry_run_and_idempotency(self):
         # 1. Blocked by risk (stopped.com)
@@ -96,14 +99,23 @@ class CliTests(unittest.TestCase):
         code, out, _ = self.run_cli([
             'onboard-creator', '--project', 'p1', '--name', 'Creator Alpha',
             '--website', 'https://www.youtube.com/@CreatorAlpha/videos',
-            '--email', 'alpha@creator.tv', '--platform', 'YouTube',
+            '--email', 'alpha@creator.tv', '--contact-name', 'Alpha Desk',
+            '--contact-type', '编辑部门/公共入口', '--role', 'Editor',
+            '--beats', 'Smart Home（智能家居）,Gaming（游戏）',
+            '--media-tier', 'Tier 2', '--media-scope-type', '综合型媒体',
+            '--verticals', '智能家居,3C/消费电子', '--media-bio', '综合科技与智能家居频道',
+            '--platform', 'YouTube',
             '--followers', '95000', '--avg-views', '18000', '--market', 'DE,AT', '--json',
         ])
         self.assertEqual(code, 0)
         created = json.loads(out)
         self.assertEqual(created['project_media_action'], 'created')
         self.assertEqual(created['media']['normalized_domain'], 'youtube.com/@creatoralpha')
+        self.assertEqual(created['media']['media_tier'], 'Tier 2')
+        self.assertEqual(created['media']['media_scope_type'], '综合型媒体')
         self.assertEqual(created['contact']['email'], 'alpha@creator.tv')
+        self.assertEqual(created['contact']['editorial_role'], 'Editor')
+        self.assertEqual(created['contact']['beats'], ['Smart Home（智能家居）', 'Gaming（游戏）'])
         pm_id = created['project_media']['id']
 
         # 6. Second onboard is idempotent and reuses project_media

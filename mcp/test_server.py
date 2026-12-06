@@ -103,7 +103,11 @@ class MockHTTPHandler(BaseHandler):
 
 FIXTURE = {
     'CPrProject': [{'id': 'p1', 'name': 'PR', 'cLarkpWcBP5v': '进行中', 'cLarkdLoFUgH': 'Brand',
-        'cLarkKxpMRDb': ['DE'], 'cLarkZf0Q82k': 10, 'cRulebookSummary': '规则',
+        'cLarkKxpMRDb': ['DE'], 'cLarkZf0Q82k': 10, 'cStartDate': '2026-11-01', 'cEndDate': '2027-02-28',
+        'cCompetitorBrands': 'Roborock, Dreame, Ecovacs', 'cCompetitorProducts': 'Roborock S8 MaxV Ultra',
+        'cCrowdfundingUrl': 'https://www.kickstarter.com/projects/demo/item',
+        'cCrowdfundingNote': 'Kickstarter 已筹 $1.2M，概念验证完成',
+        'cRulebookSummary': '规则',
         'cAllowedChannels': ['YouTube'], 'cBlockedChannels': ['Deal/导购'], 'cMinMonthlyVisits': 10000,
         'cMinFollowers': 1000, 'cMinAvgViews': 100, 'cPaidPolicy': '严禁付费',
         'cDefaultSamplePolicy': '需退回', 'cSenderEmail': 'pr@example.com', 'cSenderName': 'PR',
@@ -145,10 +149,14 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(rows[0]['target_count'], 10)
         self.assertEqual(rows[0]['status'], '进行中')
         rule = self.call('get_project_rulebook', project_id='p1')
-        for field in ['allowed_channels', 'blocked_channels', 'min_monthly_visits', 'min_followers',
+        for field in ['start_date', 'end_date', 'competitor_brands', 'competitor_products',
+                      'crowdfunding_url', 'crowdfunding_note',
+                      'allowed_channels', 'blocked_channels', 'min_monthly_visits', 'min_followers',
                       'min_avg_views', 'paid_policy', 'default_sample_policy', 'sender_email',
                       'sender_name', 'product_sku_catalog', 'fact_sheet_url', 'rulebook_summary']:
             self.assertIn(field, rule)
+        self.assertEqual(rule['start_date'], '2026-11-01')
+        self.assertEqual(rule['end_date'], '2027-02-28')
         self.assertNotIn('cLark', json.dumps(rule))
 
     def test_all_historical_maps(self):
@@ -553,6 +561,74 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(by_search['total'], 1)
         self.assertEqual(by_search['returned'], 1)
         self.assertEqual(by_search['items'][0]['id'], 'pm2')
+
+    def test_v140_media_and_contact_profile_fields(self):
+        saved = self.call(
+            'upsert_media_and_contact',
+            media={
+                'name': 'SmartHomeDaily',
+                'website': 'https://smarthomedaily.example.com',
+                'media_scope_type': '综合型媒体',
+                'vertical_categories': ['智能家居', '3C/消费电子'],
+                'media_bio': '覆盖智能家居与消费电子评测的综合科技媒体。',
+                'media_tier': 'Tier 1B',
+                'monthly_visits': 1500000,
+            },
+            contact={
+                'email': 'alex@smarthomedaily.example.com',
+                'last_name': 'Alex Rivera',
+                'contact_type': '个人编辑/记者',
+                'editorial_role': 'Freelancer',
+                'title': 'Senior Smart Home & Garden Contributor',
+                'editorial_department': 'Smart Home Desk',
+                'beats': ['Smart Home（智能家居）', 'Gardening & Outdoor（园艺户外）'],
+                'location': 'London, UK',
+                'languages': ['英语'],
+                'editor_bio': '长期撰稿智能家居与园艺设备深度评测。',
+                'recent_articles': 'https://smarthomedaily.example.com/best-robot-mowers',
+                'author_page_url': 'https://muckrack.com/alex-rivera',
+            },
+        )
+        self.assertEqual(saved['media']['media_tier'], 'Tier 1B')
+        self.assertEqual(saved['media']['media_scope_type'], '综合型媒体')
+        self.assertEqual(saved['media']['vertical_categories'], ['智能家居', '3C/消费电子'])
+        self.assertEqual(saved['contact']['editorial_role'], 'Freelancer')
+        self.assertEqual(saved['contact']['beats'], ['Smart Home（智能家居）', 'Gardening & Outdoor（园艺户外）'])
+        self.assertEqual(saved['contact']['author_page_url'], 'https://muckrack.com/alex-rivera')
+
+        # Reject invalid tier / role enums cleanly
+        with self.assertRaises(s.ToolError):
+            self.call('upsert_media_and_contact', media={
+                'name': 'BadTier', 'website': 'https://badtier.example.com', 'media_tier': 'Tier 99',
+            })
+        with self.assertRaises(s.ToolError):
+            self.call('upsert_media_and_contact',
+                      media={'name': 'BadRole', 'website': 'https://badrole.example.com'},
+                      contact={'email': 'x@badrole.example.com', 'editorial_role': 'UnknownRole'})
+
+    def test_enrich_bulk_and_list_preslice_avoid_n_plus_1(self):
+        for i in range(15):
+            aid = f'bulk-acc-{i}'
+            self.http.db['Account'].append({
+                'id': aid, 'name': f'Bulk Media {i}', 'website': f'https://bulk{i}.example.com',
+                'cNormalizedDomain': f'bulk{i}.example.com', 'cMediaTier': 'Tier 2',
+            })
+            pmid = f'bulk-pm-{i}'
+            self.http.db['CPrProjectMedia'].append({
+                'id': pmid, 'name': f'Bulk PM {i}', 'prProjectId': 'p1', 'mediaId': aid,
+                'cCurrentStage': '01 候选媒体', 'modifiedAt': f'2026-12-{10 + i:02d} 00:00:00',
+            })
+        self.http.calls.clear()
+        res = self.call('list_project_media', project_id='p1', limit=3)
+        self.assertEqual(res['returned'], 3)
+        acc_gets = [ident for m, scope, ident, _, _ in self.http.calls if m == 'GET' and scope == 'Account' and ident]
+        self.assertLessEqual(len(acc_gets), 3)
+
+        self.http.calls.clear()
+        res_search = self.call('list_project_media', project_id='p1', search='bulk14')
+        self.assertEqual(res_search['returned'], 1)
+        acc_single_gets = [ident for m, scope, ident, _, _ in self.http.calls if m == 'GET' and scope == 'Account' and ident]
+        self.assertEqual(len(acc_single_gets), 0)
 
     def test_subprocess_stdout_protocol_only(self):
         payload = b'{"jsonrpc":"2.0","id":1,"method":"initialize"}\n'

@@ -12,33 +12,37 @@ description: >-
 
 本 Skill 沉淀 215lab PR 团队「**AI 备料与跟进 90% + 人工关键拍板 10%**」的标准化工作流，适用于任何支持 MCP 或终端命令的 AI Agent。
 
-## 一、工具路由（双通道自适应）
+## 一、工具路由（远程 MCP 优先，纯文档零依赖）
 
-1. **优先使用 `pr-agent` MCP 工具**（若当前会话已挂载）：`list_projects`、`get_project_rulebook`、`dedupe_media`、`upsert_media_and_contact`、`add_media_to_project`、`update_project_media`、`list_project_media`、`list_data_gaps`、`list_due_followups`、`record_coverage`、`post_stream_note`。
-2. **未挂载 MCP 或需要批处理/日报时，直接调用 CLI**：
+1. **默认使用远程 `pr-agent` MCP 工具**（团队零安装接入点：`https://pr.215lab.com/mcp`，支持 Antigravity / Codex / Claude Code / Cursor）：
+   `list_projects`、`get_project_rulebook`、`dedupe_media`、`upsert_media_and_contact`、`add_media_to_project`、`update_project_media`、`list_project_media`、`list_data_gaps`、`list_due_followups`、`record_coverage`、`post_stream_note`。
+   - 本 Skill 仅通过上述 11 个 MCP 工具即可跑通完整 6 步工作流，**无需在本地安装任何脚本或克隆仓库**。
+2. **备选：若当前会话未挂载 MCP、且本地装有 `prcrm` CLI**，可退回 CLI：
    ```sh
    prcrm <subcommand> [--json]
    # 若未安装到 PATH，可在仓库根目录使用 ./bin/prcrm
    ```
    - 首次执行前可运行 `prcrm doctor` 检查连接与 API Key（支持 `ESPOCRM_API_KEY` 环境变量、`.local/prcrm.env` 或 `~/.config/prcrm/config.env`）；日常更新运行 `prcrm upgrade`。
-   - 命令速查、枚举字典与社媒链接规范见 [references/cli-and-fields.md](./references/cli-and-fields.md)。
+   - 完整枚举字典、社媒链接规范与 CLI 备选参数见 [references/cli-and-fields.md](./references/cli-and-fields.md)。
 
 ---
 
-## 二、5 条铁律（不可违反）
+## 二、6 条铁律（不可违反）
 
 1. **先查重与风控，再写入**：新建/更新任何网红或媒体前，必须先跑 `dedupe_media`（或 `bin/prcrm onboard-creator` 内置查重）。若 `outreach_blocked=true`（停刊、明确拒收主动 PR、联系人禁联/退订/硬退信），**立即停止并向人汇报，绝不强行建联或入库**；仅命中 `name_fuzzy`/`alias_fuzzy` 模糊候选时先请人工确认。
-2. **社媒网红必须填「频道主页」**：YouTube / TikTok / Instagram / X / Bilibili / 小红书等纯社媒创作者，必须传频道/账号主页链接（如 `https://www.youtube.com/@handle`、`https://www.tiktok.com/@handle`），**严禁传裸平台域名或单视频链接（如 `watch?v=...`）**。
-3. **送审必填 3 件套 + 商业条款完整**：准备给甲方审核前，必须填齐 `review_materials_url`（可访问 HTTP/HTTPS 链接）、`review_format`（具体交付形式）、`review_brief`（推荐理由与沟通意向）。付费或混合合作必须同时补齐 `cooperation_mode`、`quoted_fee`、`fee_currency` 和 `deliverables`。
-4. **坚持人工放行闸门**：AI 负责将送审资料填齐并把阶段设为 `04 登记与审核`，**严禁试图伪造审核状态或绕过人工直接对外发给甲方**；备完料后输出「待放行汇总表」，由人在 CRM 勾选「批量提交甲方审核」。
-5. **复审补料必须写清对照说明**：处理甲方退回的「需补充资料」时，补完字段的同时必须填写 `review_revision_note`（本次补料/修订说明），方便甲方在门户复审卡片上直接对照核验。
+2. **外部抓取信息先核实再使用**：通过爬虫/外部渠道扒取的媒体指标、邮箱、编辑职位或擅长领域（Beats），在用于正式外联发信或送审前，**必须提醒并确认信息准确无误**，严禁将未核实的抓取结果当成已验证事实发给甲方。
+3. **社媒网红必须填「频道主页」**：YouTube / TikTok / Instagram / X / Bilibili / 小红书等纯社媒创作者，必须传频道/账号主页链接（如 `https://www.youtube.com/@handle`、`https://www.tiktok.com/@handle`），**严禁传裸平台域名或单视频链接（如 `watch?v=...`）**。
+4. **送审必填 3 件套 + 商业条款完整**：准备给甲方审核前，必须填齐 `review_materials_url`（可访问 HTTP/HTTPS 链接）、`review_format`（具体交付形式）、`review_brief`（推荐理由与沟通意向）。付费或混合合作必须同时补齐 `cooperation_mode`、`quoted_fee`、`fee_currency` 和 `deliverables`。若项目付费政策为 `优先免费（付费可人工复核谈免）`，遇到对方报价应优先提示人工评估能否谈成免费。
+5. **坚持人工放行闸门**：AI 负责将送审资料填齐并把阶段设为 `04 登记与审核`，**严禁试图伪造审核状态或绕过人工直接对外发给甲方**；备完料后输出「待放行汇总表」，由人在 CRM 勾选「批量提交甲方审核」。
+6. **复审补料必须写清对照说明**：处理甲方退回的「需补充资料」时，补完字段的同时必须填写 `review_revision_note`（本次补料/修订说明），方便甲方在门户复审卡片上直接对照核验。
 
 ---
 
 ## 三、标准 6 步工作流 SOP
 
-### 步骤 1：找网红 → 查重入库并挂进项目
-1. 先用 `list_projects` + `get_project_rulebook` 核对目标市场、粉丝/均播门槛、付费与留样政策。
+### 步骤 1：找网红 / 媒体与编辑 → 查重入库并挂进项目
+1. 先用 `list_projects` + `get_project_rulebook` 核对项目起止时间、竞品对标资料（`competitor_brands`、`competitor_products`）、众筹链接（`crowdfunding_url`）以及目标市场/付费/留样政策；**项目中的 AI 约束门槛字段可能留空，留空即代表无硬性限制**。
+2. 匹配编辑时注意区分联系人类型（个人编辑 vs 编辑部门名称）、职位角色（`editorial_role`，如 `Editor` / `Freelancer`）与擅长领域（`beats`），并注意编辑可能在多家媒体供稿。
 2. 对每位候选网红执行入库（CLI 一步完成，MCP 按 `dedupe_media` → `upsert_media_and_contact` → `add_media_to_project`）：
    ```sh
    bin/prcrm onboard-creator \

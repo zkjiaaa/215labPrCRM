@@ -28,9 +28,20 @@ docker compose exec -T --user www-data espocrm php /tmp/provision_agent_user.php
 | Note | yes | all | own | no | no |
 | CPrReviewSubmission | no | all | no | no | no |
 
-其他已注册 ACL Scope 显式禁用。分配、用户访问、导出、批量更新等角色权限设为 `no`。项目媒体的 `cBrandDecision`、`cReviewStatus`、`cReviewSubmissionId`、`cReviewDecisionReason`、`cReviewDecisionAt`、`cReviewSubmittedAt` 在 Field ACL 中为 `read=yes, edit=no`；MCP 也拒绝这些字段的语义名和原始字段名。提交审核应使用现有 PrReview 工作流，MCP 不提供审核决定或提交审核工具。Email 权限供其他获授权集成使用，这 10 个工具没有发邮件功能。
+其他已注册 ACL Scope 显式禁用。分配、用户访问、导出、批量更新等角色权限设为 `no`。项目媒体的 `cBrandDecision`、`cReviewStatus`、`cReviewSubmissionId`、`cReviewDecisionReason`、`cReviewDecisionAt`、`cReviewSubmittedAt` 在 Field ACL 中为 `read=yes, edit=no`；MCP 也拒绝这些字段的语义名和原始字段名。提交审核应使用现有 PrReview 工作流，MCP 不提供审核决定或提交审核工具。Email 权限供其他获授权集成使用，这 11 个工具没有发邮件功能。
 
 ## 启动与客户端配置
+
+### 方式一：远程 Streamable HTTP MCP（推荐，团队零安装）
+
+服务实现位于 `mcp/http_server.py`（同样仅用 Python 3.9+ 标准库，已纳入 `compose.yaml` 的 `mcp` 容器：容器内监听 `0.0.0.0:8091`，宿主机仅发布到 `127.0.0.1:8091`）：
+- **无状态透传鉴权**：MCP 容器内不保存任何共享密钥，每次请求必须通过 `Authorization: Bearer <ESPOCRM_API_KEY>` 或 `X-Api-Key: <ESPOCRM_API_KEY>` 传入调用方密钥，并实时向 EspoCRM `GET /api/v1/App/user` 校验有效性与权限（密钥轮换或停用立即生效）。
+- **协议与安全边界**：支持 `POST /mcp`（支持 `Content-Length` 与 `Transfer-Encoding: chunked`，通知返回 `202`，`GET/DELETE /mcp` 返回 `405`），内置 `Origin` 白名单校验（防 DNS Rebinding）与 8 MiB 包体上限；内部健康检查 `GET /mcp/health` 仅监听本机回环，不通过 Nginx 对公网暴露。
+- **线上入口**：`https://pr.215lab.com/mcp`（Nginx 精确匹配 `location = /mcp` 与 `location = /mcp/` 并关闭 `proxy_buffering`）。
+
+各 AI 客户端配置示例见根目录 [README.md](../README.md#一业务同事--ai-agent-零安装接入推荐远程-mcp--纯文档-skill)。
+
+### 方式二：本地 stdio 模式（开发 / 离线备选）
 
 ```sh
 export ESPOCRM_URL='http://127.0.0.1:8090'
@@ -176,7 +187,7 @@ Antigravity：在 MCP Servers 管理界面打开原始配置，将以下对象�
 从仓库根目录运行：
 
 ```sh
-python3 -m unittest mcp/test_server.py -v
+python3 -m unittest discover -s mcp -p "test_*.py" -v
 ```
 
 测试使用 unittest、进程内 mock HTTP handler 和 urllib 的实际请求构造，不连接 Docker、不依赖外网。覆盖字段映射、Schema 校验、域名归一化、分页、三层禁发、幂等更新、后端门禁错误、自动关系、两种传输、Unicode 字节长度、初始化/通知/工具全流程、子进程纯协议 stdout 及边界错误。PHP 脚本需外部在目标 EspoCRM 容器内验证，再执行真实 REST 联调。

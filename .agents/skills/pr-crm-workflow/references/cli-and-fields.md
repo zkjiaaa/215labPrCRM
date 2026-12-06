@@ -71,6 +71,13 @@ bin/prcrm doctor
 - **合作模式 (`cooperation_mode`)**：`免费独立测评`、`样机置换`、`付费合作`、`联盟分销`、`混合模式`
 - **主平台 (`primary_platform`)**：`Website`、`YouTube`、`Instagram`、`TikTok`、`Podcast`、`Multi-platform`
 - **实体类型 (`entity_type`)**：`编辑网站`、`社媒创作者`、`混合媒体`、`出版集团或MCN代理`
+- **媒体定位 (`media_scope_type`)**：`综合型媒体`、`垂类专业媒体`、`评测与导购媒体`、`商业与行业媒体`、`个人/社媒创作者`
+- **覆盖垂类 (`vertical_categories`)**：`智能家居`、`3C/消费电子`、`家居装修`、`园艺户外`、`厨电家电`、`游戏电竞`、`生活方式`、`储能/新能源`、`数码摄影`、`科技新闻`、`母婴/宠物`、`其他`
+- **媒体量级 (`media_tier`)**：`Tier 1A`、`Tier 1B`、`Tier 2`、`Tier 2B`、`Tier 2C`、`Tier 3`、`待评估`
+- **联系人类型 (`contact_type`)**：`个人编辑/记者`、`编辑部门/公共入口`
+- **联系人职位 (`editorial_role`)**：`Editor`、`Senior Editor`、`Editor-in-Chief`、`Managing Editor`、`Freelancer`、`Staff Writer / Reporter`、`Reviewer / Tester`、`Contributing Editor`、`Editorial Desk`、`Creator / Host`、`PR / Partnerships`、`Other`
+- **擅长领域 (`beats`)**：`Smart Home（智能家居）`、`Home Improvement（家居装修）`、`Gardening & Outdoor（园艺户外）`、`Gaming（游戏）`、`3C / Consumer Tech（消费电子）`、`Home Appliances（家电厨电）`、`Reviews & Testing（产品评测）`、`Buying Guides & Deals（导购/折扣）`、`Energy & Sustainability（能源环保）`、`Lifestyle（生活方式）`、`Tech News（科技资讯）`、`AI & Software（AI与软件）`、`Other`
+- **付费政策 (`paid_policy`)**：`严禁付费`、`优先免费（付费可人工复核谈免）`、`仅评估报价`、`允许预算内付费`
 - **币种 (`fee_currency`)**：`EUR`、`USD`、`GBP`、`CNY`
 - **甲方结论 (`brand_decision`，只读)**：`待审核`、`已通过`、`需补充资料`、`待定`、`未通过`
 - **资料缺口 (`data_gaps`)**：`缺流量口径`、`缺受众画像`、`缺Media Kit`、`缺收件地址`、`缺SKU确认`、`缺报价或权益`、`缺上线链接`

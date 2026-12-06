@@ -7,9 +7,64 @@
 
 ---
 
-## 一、业务同事 / AI Agent 极速安装（仅拉取 CLI + MCP + Skill，约 100KB）
+## 一、业务同事 / AI Agent 零安装接入（推荐：远程 MCP + 纯文档 Skill）
 
-无需拉取 Docker 配置和服务端扩展包，一行命令即可装好 `prcrm` 命令与 `pr-crm-workflow` Skill：
+服务端已内置无状态 **Streamable HTTP MCP**（`mcp/http_server.py`），线上地址为 `https://pr.215lab.com/mcp`。业务同事**无需克隆仓库、无需装 Git/Python、无需定期升级客户端**，只需配置一次远程 MCP 地址与管理员分配的 API Key：
+
+### 1. 接入远程 MCP（按客户端任选其一）
+
+- **Antigravity**（`~/.gemini/antigravity/mcp_config.json`）：
+  ```json
+  {
+    "mcpServers": {
+      "pr-agent": {
+        "serverUrl": "https://pr.215lab.com/mcp",
+        "headers": {
+          "Authorization": "Bearer REPLACE_WITH_YOUR_PR_AGENT_API_KEY"
+        }
+      }
+    }
+  }
+  ```
+- **Codex CLI**（`~/.codex/config.toml`，Key 通过本机环境变量 `ESPOCRM_API_KEY` 传入）：
+  ```toml
+  [mcp_servers.pr-agent]
+  url = "https://pr.215lab.com/mcp"
+  bearer_token_env_var = "ESPOCRM_API_KEY"
+  ```
+- **Claude Code**：
+  ```sh
+  claude mcp add --transport http pr-agent https://pr.215lab.com/mcp \
+    --header "Authorization: Bearer REPLACE_WITH_YOUR_PR_AGENT_API_KEY"
+  ```
+- **Cursor**（`~/.cursor/mcp.json`）：
+  ```json
+  {
+    "mcpServers": {
+      "pr-agent": {
+        "type": "streamable-http",
+        "url": "https://pr.215lab.com/mcp",
+        "headers": {
+          "Authorization": "Bearer REPLACE_WITH_YOUR_PR_AGENT_API_KEY"
+        }
+      }
+    }
+  }
+  ```
+
+### 2. 安装纯文档 Skill（教 AI 按 215lab PR SOP 作业）
+
+```sh
+npx skills add zkjiaaa/215labPrCRM --skill pr-crm-workflow
+```
+
+> 即使尚未安装本地 Skill，连接远程 MCP 时的 `initialize` 握手也会自动下发 215lab PR 核心护栏规则；安装 `pr-crm-workflow` Skill 后可获得完整 6 步 SOP 与待人工放行汇报模板。
+
+---
+
+## 二、可选：本地 `prcrm` 命令行工具（终端批处理 / 日报）
+
+如果需要在终端直接运行 `prcrm digest` 等离线命令，可使用精简客户端安装脚本：
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/zkjiaaa/215labPrCRM/main/scripts/install-client.sh | bash
@@ -19,36 +74,15 @@ curl -fsSL https://raw.githubusercontent.com/zkjiaaa/215labPrCRM/main/scripts/in
 
 ```sh
 git clone --depth 1 --filter=blob:none --sparse https://github.com/zkjiaaa/215labPrCRM.git ~/.215lab-prcrm \
-  && git -C ~/.215lab-prcrm sparse-checkout set bin mcp .agents/skills/pr-crm-workflow scripts/install-client.sh \
+  && git -C ~/.215lab-prcrm sparse-checkout set bin mcp .agents/skills/pr-crm-workflow scripts \
   && ~/.215lab-prcrm/scripts/install-client.sh
 ```
 
-### 配置连接与日常使用
-
-1. 编辑 `~/.config/prcrm/config.env`（安装脚本自动生成，权限 `600`），填入 CRM 地址和管理员分配的 `ESPOCRM_API_KEY`；
-2. 验收连接：
-   ```sh
-   prcrm doctor
-   ```
-3. 常用命令：
-   ```sh
-   prcrm projects                        # 查看项目列表
-   prcrm digest                          # 1 秒生成项目执行简报
-   prcrm list --ready                    # 查看已备齐、待人工批量送审的网红
-   prcrm list --decision 需补充资料       # 查看甲方退回需补资料清单
-   prcrm onboard-creator --help          # 一键查重风控 + 建档网红 + 入项目
-   prcrm prep-review --help              # 一键备齐送审包（含复审补料说明）
-   ```
-4. **日常一键更新 CLI、MCP 与 Skill**：
-   ```sh
-   prcrm upgrade
-   ```
-
-如需将 MCP Server 接入 Antigravity / Codex / Claude Desktop，详见 [mcp/README.md](mcp/README.md)。
+配置 `~/.config/prcrm/config.env`（`ESPOCRM_URL=https://pr.215lab.com` 与 `ESPOCRM_API_KEY`）后，运行 `prcrm doctor` 验收；日常更新运行 `prcrm upgrade`。详细 MCP 协议与本地 stdio 备选方案见 [mcp/README.md](mcp/README.md)。
 
 ---
 
-## 二、服务端构建与测试（管理员）
+## 三、服务端构建与测试（管理员）
 
 ```sh
 # 1. 运行全部离线测试

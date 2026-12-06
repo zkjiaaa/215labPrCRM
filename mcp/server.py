@@ -19,7 +19,7 @@ MAPS = {
         content_focus='cLarkM7OPIEA', audience='cLarkCqbd5WB', source_notes='cLarkBN3e52P',
         last_verified_at='cLarkUfkB34N', profile_status='cLarkIKUDIy7', market='cMarket',
         monthly_visits='cMonthlyVisits', media_status='cMediaStatus'),
-    'Contact': dict(editorial_beat='cEditorialBeat'),
+    'Contact': dict(editorial_beat='cEditorialBeat', title='title'),
     'CPrProjectMedia': dict(current_stage='cCurrentStage', waiting_on='cWaitingOn',
         next_action='cNextAction', next_follow_up='cNextFollowUp', sample_status='cSampleStatus',
         publication_status='cPublicationStatus', brand_decision='cBrandDecision', review_status='cReviewStatus',
@@ -48,7 +48,7 @@ SPECS = {
         **{k: {'type': 'string'} for k in ['content_focus', 'audience', 'source_notes', 'last_verified_at', 'profile_status']},
         'monthly_visits': {'type': 'number', 'minimum': 0},
         'media_status': {'type': 'string', 'enum': ['正常运营', '停刊', '待核实']}},
-    'Contact': {**{k: {'type': 'string'} for k in ['first_name', 'last_name', 'editorial_beat', 'description']},
+    'Contact': {**{k: {'type': 'string'} for k in ['first_name', 'last_name', 'title', 'editorial_beat', 'description']},
         'email': {'type': 'string', 'format': 'email'}},
     'CPrProjectMedia': {**{k: {'type': 'string'} for k in ['name', 'description', 'next_action', 'waiting_on', 'sample_status', 'publication_status', 'competitor_coverage', 'legacy_media_tier']},
         'next_follow_up': {'type': ['string', 'null'], 'format': 'date-time'},
@@ -62,6 +62,10 @@ SPECS = {
 }
 
 EXTENSION_MAPS = {'Account': {'entity_type': 'cEntityType',
+             'media_scope_type': 'cMediaScopeType',
+             'vertical_categories': 'cVerticalCategories',
+             'media_bio': 'cMediaBio',
+             'media_tier': 'cMediaTier',
              'normalized_domain': 'cNormalizedDomain',
              'alias_domains': 'cAliasDomains',
              'outreach_policy': 'cOutreachPolicy',
@@ -73,8 +77,24 @@ EXTENSION_MAPS = {'Account': {'entity_type': 'cEntityType',
              'traffic_scope': 'cTrafficScope',
              'traffic_period': 'cTrafficPeriod',
              'traffic_source_type': 'cTrafficSourceType'},
- 'Contact': {'contact_reachability': 'cContactReachability', 'do_not_contact': 'cDoNotContact'},
- 'CPrProject': {'allowed_channels': 'cAllowedChannels',
+ 'Contact': {'contact_type': 'cContactType',
+             'editorial_role': 'cEditorialRole',
+             'editorial_department': 'cEditorialDepartment',
+             'beats': 'cBeats',
+             'location': 'cLocation',
+             'languages': 'cLanguages',
+             'editor_bio': 'cEditorBio',
+             'recent_articles': 'cRecentArticles',
+             'author_page_url': 'cAuthorPageUrl',
+             'contact_reachability': 'cContactReachability',
+             'do_not_contact': 'cDoNotContact'},
+ 'CPrProject': {'start_date': 'cStartDate',
+                'end_date': 'cEndDate',
+                'competitor_brands': 'cCompetitorBrands',
+                'competitor_products': 'cCompetitorProducts',
+                'crowdfunding_url': 'cCrowdfundingUrl',
+                'crowdfunding_note': 'cCrowdfundingNote',
+                'allowed_channels': 'cAllowedChannels',
                 'blocked_channels': 'cBlockedChannels',
                 'min_monthly_visits': 'cMinMonthlyVisits',
                 'min_followers': 'cMinFollowers',
@@ -132,6 +152,16 @@ EXTENSION_MAPS = {'Account': {'entity_type': 'cEntityType',
                      'brand_decision': 'cBrandDecision',
                      'review_status': 'cReviewStatus'}}
 EXTENSION_SPECS = {'Account': {'entity_type': {'type': 'string', 'enum': ['编辑网站', '社媒创作者', '混合媒体', '出版集团或MCN代理']},
+             'media_scope_type': {'type': 'string',
+                                  'enum': ['综合型媒体', '垂类专业媒体', '评测与导购媒体', '商业与行业媒体', '个人/社媒创作者']},
+             'vertical_categories': {'type': 'array',
+                                     'items': {'type': 'string',
+                                               'enum': ['智能家居', '3C/消费电子', '家居装修', '园艺户外', '厨电家电',
+                                                        '游戏电竞', '生活方式', '储能/新能源', '数码摄影', '科技新闻',
+                                                        '母婴/宠物', '其他']}},
+             'media_bio': {'type': 'string'},
+             'media_tier': {'type': 'string',
+                            'enum': ['Tier 1A', 'Tier 1B', 'Tier 2', 'Tier 2B', 'Tier 2C', 'Tier 3', '待评估']},
              'normalized_domain': {'type': 'string', 'maxLength': 255},
              'alias_domains': {'type': 'string'},
              'outreach_policy': {'type': 'string',
@@ -150,10 +180,38 @@ EXTENSION_SPECS = {'Account': {'entity_type': {'type': 'string', 'enum': ['编�
              'traffic_scope': {'type': 'string', 'enum': ['单站', '集团', '含App', '未注明']},
              'traffic_period': {'type': 'string', 'maxLength': 64},
              'traffic_source_type': {'type': 'string', 'enum': ['媒体自报', '官方认证', '第三方估算', '未注明']}},
- 'Contact': {'contact_reachability': {'type': 'string',
+ 'Contact': {'contact_type': {'type': 'string', 'enum': ['个人编辑/记者', '编辑部门/公共入口']},
+             'editorial_role': {'type': 'string',
+                                'enum': ['Editor', 'Senior Editor', 'Editor-in-Chief', 'Managing Editor',
+                                         'Freelancer', 'Staff Writer / Reporter', 'Reviewer / Tester',
+                                         'Contributing Editor', 'Editorial Desk', 'Creator / Host',
+                                         'PR / Partnerships', 'Other']},
+             'editorial_department': {'type': 'string', 'maxLength': 150},
+             'beats': {'type': 'array',
+                       'items': {'type': 'string',
+                                 'enum': ['Smart Home（智能家居）', 'Home Improvement（家居装修）',
+                                          'Gardening & Outdoor（园艺户外）', 'Gaming（游戏）',
+                                          '3C / Consumer Tech（消费电子）', 'Home Appliances（家电厨电）',
+                                          'Reviews & Testing（产品评测）', 'Buying Guides & Deals（导购/折扣）',
+                                          'Energy & Sustainability（能源环保）', 'Lifestyle（生活方式）',
+                                          'Tech News（科技资讯）', 'AI & Software（AI与软件）', 'Other']}},
+             'location': {'type': 'string', 'maxLength': 150},
+             'languages': {'type': 'array',
+                           'items': {'type': 'string',
+                                     'enum': ['英语', '德语', '法语', '意大利语', '西班牙语', '日语', '中文', '荷兰语', '其他']}},
+             'editor_bio': {'type': 'string'},
+             'recent_articles': {'type': 'string'},
+             'author_page_url': {'type': 'string', 'maxLength': 1024, 'format': 'uri'},
+             'contact_reachability': {'type': 'string',
                                       'enum': ['可达', '退信硬失败', '入口无效', '退订拒联', '待核实']},
              'do_not_contact': {'type': 'boolean'}},
- 'CPrProject': {'allowed_channels': {'type': 'array',
+ 'CPrProject': {'start_date': {'type': 'string', 'format': 'date'},
+                'end_date': {'type': 'string', 'format': 'date'},
+                'competitor_brands': {'type': 'string'},
+                'competitor_products': {'type': 'string'},
+                'crowdfunding_url': {'type': 'string', 'maxLength': 1024, 'format': 'uri'},
+                'crowdfunding_note': {'type': 'string', 'maxLength': 255},
+                'allowed_channels': {'type': 'array',
                                      'items': {'type': 'string',
                                                'enum': ['网站编辑媒体',
                                                         'YouTube',
@@ -174,7 +232,7 @@ EXTENSION_SPECS = {'Account': {'entity_type': {'type': 'string', 'enum': ['编�
                 'min_monthly_visits': {'type': 'integer', 'minimum': 0},
                 'min_followers': {'type': 'integer', 'minimum': 0},
                 'min_avg_views': {'type': 'integer', 'minimum': 0},
-                'paid_policy': {'type': 'string', 'enum': ['严禁付费', '仅评估报价', '允许预算内付费']},
+                'paid_policy': {'type': 'string', 'enum': ['严禁付费', '优先免费（付费可人工复核谈免）', '仅评估报价', '允许预算内付费']},
                 'default_sample_policy': {'type': 'string',
                                           'enum': ['永久留样且我方包物流', '需退回', '按单家确认', '不涉及样机']},
                 'sender_email': {'type': 'string', 'maxLength': 255},
@@ -726,7 +784,14 @@ class Server:
         return [r for r in self.api.all('CPrProjectMedia') if not project_id or r.get('prProjectId') == project_id]
 
     def enrich(self, rows):
+        unique_ids = {row.get('mediaId') for row in rows if row.get('mediaId')}
         media = {}
+        if len(unique_ids) > 10:
+            # Avoid N+1 Account GET storms on large projects (1,000+ project media).
+            for acc in self.api.all('Account'):
+                acc_id = acc.get('id')
+                if acc_id in unique_ids:
+                    media[acc_id] = acc
         result = []
         for row in rows:
             identity = row.get('mediaId')
@@ -741,6 +806,10 @@ class Server:
                 'media_follower_count': acc.get('cFollowerCount'),
                 'media_avg_views': acc.get('cAvgViews'),
                 'media_monthly_visits': acc.get('cMonthlyVisits'),
+                'media_tier': acc.get('cMediaTier'),
+                'media_scope_type': acc.get('cMediaScopeType'),
+                'media_vertical_categories': acc.get('cVerticalCategories'),
+                'media_bio': acc.get('cMediaBio'),
             })
         return result
 
@@ -772,17 +841,22 @@ class Server:
                 if (has_pack and can_submit) != ready_for_review:
                     continue
             filtered.append(row)
+        has_search = bool(search and search.strip())
+        if not has_search:
+            filtered.sort(key=lambda item: (item.get('modifiedAt') or item.get('createdAt') or ''), reverse=True)
+            total = len(filtered)
+            sliced = self.enrich(filtered[:limit])
+            return {'total': total, 'returned': len(sliced), 'items': sliced}
         enriched = self.enrich(filtered)
-        if search and search.strip():
-            terms = search.strip().casefold().split()
-            def matches(item):
-                blob = ' '.join(str(item.get(k) or '') for k in (
-                    'name', 'media_name', 'media_website', 'media_normalized_domain',
-                    'review_format', 'review_brief', 'review_revision_note',
-                    'review_decision_reason', 'next_action',
-                )).casefold()
-                return all(term in blob for term in terms)
-            enriched = [item for item in enriched if matches(item)]
+        terms = search.strip().casefold().split()
+        def matches(item):
+            blob = ' '.join(str(item.get(k) or '') for k in (
+                'name', 'media_name', 'media_website', 'media_normalized_domain',
+                'review_format', 'review_brief', 'review_revision_note',
+                'review_decision_reason', 'next_action',
+            )).casefold()
+            return all(term in blob for term in terms)
+        enriched = [item for item in enriched if matches(item)]
         enriched.sort(key=lambda item: (item.get('modified_at') or item.get('created_at') or ''), reverse=True)
         sliced = enriched[:limit]
         return {'total': len(enriched), 'returned': len(sliced), 'items': sliced}
@@ -833,7 +907,15 @@ class Server:
             version = params.get('protocolVersion')
             result = {'protocolVersion': version if version in ('2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25') else '2024-11-05',
                       'capabilities': {'tools': {'listChanged': False}},
-                      'serverInfo': {'name': 'pr-agent', 'version': '1.0.0'}}
+                      'serverInfo': {'name': 'pr-agent', 'version': '1.1.0'},
+                      'instructions': (
+                          '215lab PR CRM MCP server. Follow these non-negotiable rules: '
+                          '(1) Always run dedupe_media before creating/updating media; STOP and report if outreach_blocked=true. '
+                          '(2) For social creators (YouTube/TikTok/Instagram/X/Bilibili/Xiaohongshu), use channel/profile homepage URLs only—never bare platform domains or single video URLs. '
+                          '(3) Before brand review, populate review_materials_url, review_format, review_brief (plus cooperation_mode, quoted_fee, fee_currency, deliverables for paid/hybrid deals). '
+                          '(4) Never bypass human approval: stage records at 04 登记与审核 for human batch submission in EspoCRM. '
+                          '(5) When revising a 需补充资料 record, include review_revision_note explaining the changes.'
+                      )}
         elif method == 'ping':
             result = {}
         elif method == 'tools/list':
