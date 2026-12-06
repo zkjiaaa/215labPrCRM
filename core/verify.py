@@ -37,7 +37,7 @@ def verify():
     manifest = read(ROOT / 'manifest.json')
     assert (manifest['name'], manifest['version'], manifest['acceptableVersions'],
             manifest['php'], manifest['releaseDate']) == (
-                '215lab PR Core', '1.4.0', ['10.1.4'], ['>=8.3'], '2026-11-29')
+                '215lab PR Core', '1.4.1', ['10.1.4'], ['>=8.3'], '2026-12-06')
     assert read(RESOURCES / 'module.json')['order'] == 10
 
     expected_counts = {'Account': 16, 'Contact': 11, 'CPrProject': 18,
@@ -137,17 +137,21 @@ def verify():
     client_root = ROOT / 'files/client/custom/modules/pr-core/src'
     client_files = {client_root / name for name in (
         'notification-center.js', 'notification-center.css', 'project-context.js', 'project-switcher.css',
-        'views/c-pr-project-media/list.js',
+        'ai-connect.js', 'ai-connect.css', 'views/c-pr-project-media/list.js',
     )}
     assert all(path.is_file() for path in client_files)
     assert all(p.is_relative_to(MODULE) or p in client_files
                for p in (ROOT / 'files').rglob('*') if p.is_file())
     client_app = read(RESOURCES / 'metadata/app/client.json')
     assert client_app == {
-        'scriptList': ['__APPEND__', 'client/custom/modules/pr-core/src/notification-center.js'],
+        'scriptList': [
+            '__APPEND__',
+            'client/custom/modules/pr-core/src/notification-center.js',
+            'client/custom/modules/pr-core/src/ai-connect.js',
+        ],
         'linkList': ['__APPEND__', *[
             {'href': f'client/custom/modules/pr-core/src/{name}.css', 'rel': 'stylesheet'}
-            for name in ('notification-center', 'project-switcher')
+            for name in ('notification-center', 'project-switcher', 'ai-connect')
         ]],
     }
     routes = read(RESOURCES / 'routes.json')

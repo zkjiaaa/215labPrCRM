@@ -1,8 +1,13 @@
 {
-    "scriptList": ["__APPEND__", "client/custom/modules/pr-core/src/notification-center.js"],
+    "scriptList": [
+        "__APPEND__",
+        "client/custom/modules/pr-core/src/notification-center.js",
+        "client/custom/modules/pr-core/src/ai-connect.js"
+    ],
     "linkList": [
         "__APPEND__",
         {"href": "client/custom/modules/pr-core/src/notification-center.css", "rel": "stylesheet"},
-        {"href": "client/custom/modules/pr-core/src/project-switcher.css", "rel": "stylesheet"}
+        {"href": "client/custom/modules/pr-core/src/project-switcher.css", "rel": "stylesheet"},
+        {"href": "client/custom/modules/pr-core/src/ai-connect.css", "rel": "stylesheet"}
     ]
 }

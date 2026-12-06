@@ -7,11 +7,13 @@
 
 ---
 
-## 一、业务同事 / AI Agent 零安装接入（推荐：远程 MCP + 纯文档 Skill）
+## 一、业务同事 / AI Agent 零安装接入（推荐：一句话让 AI 自动安装）
 
-服务端已内置无状态 **Streamable HTTP MCP**（`mcp/http_server.py`），线上地址为 `https://pr.215lab.com/mcp`。业务同事**无需克隆仓库、无需装 Git/Python、无需定期升级客户端**，只需配置一次远程 MCP 地址与管理员分配的 API Key：
+服务端已内置无状态 **Streamable HTTP MCP**（`mcp/http_server.py`），线上地址为 `https://pr.215lab.com/mcp`。业务同事**无需克隆仓库、无需装 Git/Python、无需手动改配置文件**——登录后点击 CRM 顶栏右上角 **「接入 AI」**（或直接复制下面这句话发给你的 AI 助手）：
 
-### 1. 接入远程 MCP（按客户端任选其一）
+> 帮我接入 215lab PR CRM 的远程 MCP 服务：传输协议 Streamable HTTP，地址 `https://pr.215lab.com/mcp`，服务名 `pr-agent`，请求头 `Authorization: Bearer <你的API_KEY>`；同时运行 `npx skills add zkjiaaa/215labPrCRM --skill pr-crm-workflow` 安装业务规范 Skill。配置完成后，请调用 `list_projects` 工具帮我验证连接是否成功并回报结果。
+
+### 手动配置参考（开发者 / 受限环境）
 
 - **Antigravity**（`~/.gemini/antigravity/mcp_config.json`）：
   ```json

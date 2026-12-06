@@ -1,13 +1,13 @@
 {
     "name": "215lab PR Core",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "acceptableVersions": [
         "10.1.4"
     ],
     "php": [
         ">=8.3"
     ],
-    "releaseDate": "2026-11-29",
+    "releaseDate": "2026-12-06",
     "author": "215lab",
     "description": "Shared media library, project execution rules, outreach safeguards and fulfillment for the 215lab PR CRM."
 }

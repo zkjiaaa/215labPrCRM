@@ -10,8 +10,8 @@ def build() -> Path:
     root = Path(__file__).resolve().parent
     manifest = root / "manifest.json"
     package = json.loads(manifest.read_text(encoding="utf-8"))
-    if package["version"] != "1.4.0":
-        raise ValueError("Expected PR Core version 1.4.0")
+    if package["version"] != "1.4.1":
+        raise ValueError("Expected PR Core version 1.4.1")
     # Client assets must ship beside the module metadata that registers them.
     client = json.loads((root / "files/custom/Espo/Modules/PrCore/Resources/metadata/app/client.json").read_text())
     assets = client["scriptList"][1:] + [item["href"] for item in client["linkList"][1:]]
