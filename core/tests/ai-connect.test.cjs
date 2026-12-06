@@ -126,6 +126,11 @@ function setup({loggedIn = true, origin = 'https://pr.215lab.com', clipboard = t
         readyState: 'complete',
         createElement: tag => new Node(tag),
         createElementNS: (_ns, tag) => new Node(tag),
+        createTextNode: text => {
+            const node = new Node('#text');
+            node.textContent = String(text);
+            return node;
+        },
         querySelector: sel => body.querySelector(sel),
         querySelectorAll: sel => body.querySelectorAll(sel),
         addEventListener: (name, handler) => { (docHandlers[name] ||= []).push(handler); },
@@ -335,4 +340,37 @@ test('manual config tabs shell-quote keys, report copy failure, and close/logout
     app.mutate();
     assert.equal(app.trigger(), null);
     assert.equal(app.backdrop(), null);
+});
+
+test('dual-tab setup-to-usage nudge and 6 one-click copyable usage prompt cards work cleanly', async () => {
+    const app = setup({initialKey: 'existing_personal_key_abcdef012345'});
+    app.trigger().dispatch('click');
+    await tick();
+
+    assert.equal(app.modal().querySelector('#pr-ai-pane-setup').hidden, false);
+    assert.equal(app.modal().querySelector('#pr-ai-pane-usage').hidden, true);
+    assert.equal(app.modal().querySelector('#pr-ai-after-copy-nudge').hidden, true);
+
+    // Copying setup prompt reveals post-copy nudge to Tab 2
+    app.modal().querySelector('#pr-ai-copy-prompt-btn').dispatch('click');
+    await tick();
+    assert.equal(app.modal().querySelector('#pr-ai-after-copy-nudge').hidden, false);
+
+    // Clicking nudge switches directly to Tab 2 (usage examples)
+    app.modal().querySelector('#pr-ai-go-usage-btn').dispatch('click');
+    assert.equal(app.modal().querySelector('#pr-ai-pane-setup').hidden, true);
+    assert.equal(app.modal().querySelector('#pr-ai-pane-usage').hidden, false);
+
+    const exampleBtns = app.modal().querySelectorAll('.pr-ai-example-copy');
+    assert.equal(exampleBtns.length, 6);
+    exampleBtns[0].dispatch('click');
+    await tick();
+    assert.equal(app.copied.length, 2);
+    assert.match(app.copied[1], /用 PR CRM 看看 OMNI X1 Pro/);
+    assert.equal(exampleBtns[0].textContent, '已复制 ✓');
+
+    // Switching back to Tab 1 works cleanly
+    app.modal().querySelector('#pr-ai-tab-setup').dispatch('click');
+    assert.equal(app.modal().querySelector('#pr-ai-pane-setup').hidden, false);
+    assert.equal(app.modal().querySelector('#pr-ai-pane-usage').hidden, true);
 });

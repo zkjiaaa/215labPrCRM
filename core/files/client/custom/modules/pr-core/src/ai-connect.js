@@ -12,9 +12,42 @@
         {id: 'claude', label: 'Claude Code'},
         {id: 'cursor', label: 'Cursor'}
     ];
+    const USAGE_EXAMPLES = [
+        {
+            tag: '每日必用',
+            title: '看今天待跟进与退回补料',
+            text: '用 PR CRM 看看 OMNI X1 Pro 今天有哪些未读回复、到期需要跟进，以及甲方退回「需补充资料」的媒体，按优先级列给我。'
+        },
+        {
+            tag: '拓展入库',
+            title: '新网红 / 媒体查重并入库',
+            text: '用 PR CRM 查重并入库这个 YouTube 博主：https://www.youtube.com/@xxx（邮箱 xxx@xxx.com），先检查有没有禁发风控，没问题就挂进 OMNI X1 Pro 项目。'
+        },
+        {
+            tag: '发信避雷',
+            title: '外联前先做三层风控查重',
+            text: '准备建联前，先用 PR CRM 帮我查重一下 https://xxx.com 和邮箱 editor@xxx.com，看看有没有停刊、拒收主动 PR 或同集团冲突。'
+        },
+        {
+            tag: '备料送审',
+            title: '补齐送审资料并出待放行表',
+            text: '帮我把 PR CRM 里 XXX 媒体的送审资料补齐（合作形式：YouTube 深度评测，报价 800 EUR），推进到「04 登记与审核」，然后给我一份待人工放行汇总表。'
+        },
+        {
+            tag: '寄样推进',
+            title: '更新收件信息与沟通动态',
+            text: 'XXX 媒体已确认合作，样机 SKU 是 OMNI-EU-01，收件人 Max，地址 …，帮我在 PR CRM 推进到「06 已确认合作」并记一条沟通备注。'
+        },
+        {
+            tag: '成果登记',
+            title: '登记已上线报道 / 视频',
+            text: 'XXX 媒体的评测已经上线，链接 https://...，发布日期今天，播放量 1.2 万（后台实测），帮我在 PR CRM 登记上线成果。'
+        }
+    ];
 
     const state = {
         open: false,
+        activeTab: 'setup',
         loading: false,
         busy: false,
         error: '',
@@ -26,14 +59,17 @@
         roleName: 'PR Agent',
         keyVisible: false,
         pendingAction: null,
+        copiedSetup: false,
         manualOpen: false,
         activeClient: 'antigravity',
         copyTimer: null,
         urlCopyTimer: null,
-        codeCopyTimer: null
+        codeCopyTimer: null,
+        exampleTimers: []
     };
 
     let backdrop, modal, triggerBtn, closeBtn;
+    let tabSetupBtn, tabUsageBtn, paneSetup, paneUsage, afterCopyNudge;
     let ownerLabel, statusPill, errorBar, loadingBox;
     let viewNone, generateBtn, viewActive, keyDisplay, keyMeta, revealBtn;
     let askRotateBtn, askRevokeBtn, confirmBar, confirmText, confirmCancelBtn, confirmOkBtn;
@@ -182,6 +218,10 @@
                 state[k] = null;
             }
         });
+        state.exampleTimers.forEach(function (id) {
+            if (id) window.clearTimeout(id);
+        });
+        state.exampleTimers = [];
     }
 
     function flashLabel(node, text, originalFn, timerKey) {
@@ -201,8 +241,22 @@
         return '一键填入密钥并复制发给 AI';
     }
 
+    function switchMainTab(tabId) {
+        state.activeTab = tabId === 'usage' ? 'usage' : 'setup';
+        renderModal();
+    }
+
     function renderModal() {
         if (!modal) return;
+        const isSetup = state.activeTab === 'setup';
+        paneSetup.hidden = !isSetup;
+        paneUsage.hidden = isSetup;
+        tabSetupBtn.setAttribute('aria-selected', isSetup ? 'true' : 'false');
+        tabUsageBtn.setAttribute('aria-selected', !isSetup ? 'true' : 'false');
+        tabSetupBtn.className = isSetup ? 'pr-ai-main-tab is-active' : 'pr-ai-main-tab';
+        tabUsageBtn.className = !isSetup ? 'pr-ai-main-tab is-active' : 'pr-ai-main-tab';
+        afterCopyNudge.hidden = !state.copiedSetup;
+
         ownerLabel.textContent = state.userName ? ('绑定账号：' + state.userName) : '绑定当前登录账号';
         errorBar.hidden = !state.error;
         errorBar.textContent = state.error;
@@ -315,6 +369,7 @@
             state.rawKey = (res && res.apiKey) ? String(res.apiKey) : '';
             if (action === 'revoke') {
                 state.keyVisible = false;
+                state.copiedSetup = false;
             }
             state.pendingAction = null;
             return res;
@@ -340,12 +395,94 @@
         copyText(
             buildPrompt(state.rawKey),
             function () {
+                state.copiedSetup = true;
+                afterCopyNudge.hidden = false;
                 flashLabel(copyPromptLabel, '已复制 ✓，直接粘贴发给你的 AI 助手', mainCopyButtonText, 'copyTimer');
             },
             function () {
                 flashLabel(copyPromptLabel, '复制受限，请点上方文案手动复制', mainCopyButtonText, 'copyTimer');
             }
         );
+    }
+
+    function buildUsagePane() {
+        const pane = el('div', 'pr-ai-pane');
+        pane.id = 'pr-ai-pane-usage';
+        pane.hidden = true;
+
+        // Trigger tip banner
+        const tipBox = el('div', 'pr-ai-tip-box');
+        const tipHead = el('div', 'pr-ai-tip-head');
+        tipHead.append(el('span', 'pr-ai-tip-icon', '!'), el('span', null, '怎么触发 AI 调用 PR CRM？'));
+        const tipBody = el('p', 'pr-ai-tip-body');
+        tipBody.append(
+            document.createTextNode('日常直接用中文说 PR 业务（如查重、网红入库、待跟进、备料送审、登记上线）就会自动触发。如果 AI 偶尔没调工具，只要在句首加上 '),
+            el('code', 'pr-ai-tip-code', '用 PR CRM 帮我…'),
+            document.createTextNode(' 就能 100% 触发。')
+        );
+        tipBox.append(tipHead, tipBody);
+
+        // Examples list
+        const listWrap = el('div', 'pr-ai-examples-wrap');
+        const listHead = el('div', 'pr-ai-card-head');
+        listHead.append(
+            el('span', 'pr-ai-section-label', '高频场景示例（点击即可复制发给 AI）'),
+            el('span', 'pr-ai-hint', '支持中英文自然表达')
+        );
+        const list = el('div', 'pr-ai-examples');
+        USAGE_EXAMPLES.forEach(function (item, idx) {
+            const card = el('div', 'pr-ai-example-card');
+            const left = el('div', 'pr-ai-example-left');
+            const head = el('div', 'pr-ai-example-head');
+            head.append(el('span', 'pr-ai-example-tag', item.tag), el('span', 'pr-ai-example-title', item.title));
+            const text = el('p', 'pr-ai-example-text', item.text);
+            left.append(head, text);
+
+            const btn = el('button', 'pr-ai-btn-sm pr-ai-example-copy', '复制话术');
+            btn.type = 'button';
+            btn.setAttribute('data-example-index', String(idx));
+            btn.addEventListener('click', function () {
+                copyText(
+                    item.text,
+                    function () {
+                        if (state.exampleTimers[idx]) window.clearTimeout(state.exampleTimers[idx]);
+                        btn.textContent = '已复制 ✓';
+                        state.exampleTimers[idx] = window.setTimeout(function () {
+                            state.exampleTimers[idx] = null;
+                            if (btn) btn.textContent = '复制话术';
+                        }, 1800);
+                    },
+                    function () {
+                        if (state.exampleTimers[idx]) window.clearTimeout(state.exampleTimers[idx]);
+                        btn.textContent = '请手动复制';
+                        state.exampleTimers[idx] = window.setTimeout(function () {
+                            state.exampleTimers[idx] = null;
+                            if (btn) btn.textContent = '复制话术';
+                        }, 2000);
+                    }
+                );
+            });
+            card.append(left, btn);
+            list.appendChild(card);
+        });
+        listWrap.append(listHead, list);
+
+        // Guardrails summary
+        const guardrails = el('div', 'pr-ai-guardrails');
+        const canBox = el('div', 'pr-ai-guardrail');
+        canBox.append(
+            el('div', 'pr-ai-guardrail-title is-allow', '✓ AI 可以帮你做'),
+            el('p', 'pr-ai-hint', '查重避雷、网红/媒体建档入库、查每日待跟进与资料缺口、准备送审包、更新寄样、登记上线成果。')
+        );
+        const cantBox = el('div', 'pr-ai-guardrail');
+        cantBox.append(
+            el('div', 'pr-ai-guardrail-title is-warn', '✗ 人工把关（AI 不会越权）'),
+            el('p', 'pr-ai-hint', '不会替你对外发邮件、不会删除任何记录、不会绕过人工直接提交甲方审核或修改审核结论。')
+        );
+        guardrails.append(canBox, cantBox);
+
+        pane.append(tipBox, listWrap, guardrails);
+        return pane;
     }
 
     function buildModal() {
@@ -362,7 +499,8 @@
         modal.setAttribute('aria-modal', 'true');
         modal.setAttribute('aria-labelledby', 'pr-ai-connect-title');
 
-        // Header
+        // Header + top dual tabs
+        const headerWrap = el('div', 'pr-ai-header-wrap');
         const header = el('div', 'pr-ai-header');
         const headText = el('div', 'pr-ai-header-text');
         const titleRow = el('div', 'pr-ai-title-row');
@@ -370,7 +508,7 @@
         title.id = 'pr-ai-connect-title';
         const pill = el('span', 'pr-ai-pill', '远程 MCP · 个人专属密钥');
         titleRow.append(title, pill);
-        const subtitle = el('p', 'pr-ai-subtitle', '无需找管理员，直接在下方生成你自己的专属密钥，复制一句话发给 AI 即可自动接入。');
+        const subtitle = el('p', 'pr-ai-subtitle', '一键生成个人密钥并接入你的 AI，装完即可直接用中文自然对话操作 PR CRM。');
         headText.append(titleRow, subtitle);
 
         closeBtn = el('button', 'pr-ai-close');
@@ -383,8 +521,31 @@
         closeBtn.addEventListener('click', closeModal);
         header.append(headText, closeBtn);
 
-        // Body
+        const mainTabs = el('div', 'pr-ai-main-tabs');
+        mainTabs.setAttribute('role', 'tablist');
+        tabSetupBtn = el('button', 'pr-ai-main-tab is-active', '1. 一键接入');
+        tabSetupBtn.id = 'pr-ai-tab-setup';
+        tabSetupBtn.type = 'button';
+        tabSetupBtn.setAttribute('role', 'tab');
+        tabSetupBtn.setAttribute('aria-controls', 'pr-ai-pane-setup');
+        tabSetupBtn.addEventListener('click', function () { switchMainTab('setup'); });
+
+        tabUsageBtn = el('button', 'pr-ai-main-tab', '2. 怎么跟 AI 说（常用话术）');
+        tabUsageBtn.id = 'pr-ai-tab-usage';
+        tabUsageBtn.type = 'button';
+        tabUsageBtn.setAttribute('role', 'tab');
+        tabUsageBtn.setAttribute('aria-controls', 'pr-ai-pane-usage');
+        tabUsageBtn.addEventListener('click', function () { switchMainTab('usage'); });
+        mainTabs.append(tabSetupBtn, tabUsageBtn);
+        headerWrap.append(header, mainTabs);
+
+        // Scrollable body containing the two panes
         const body = el('div', 'pr-ai-body');
+
+        // Pane 1: Setup
+        paneSetup = el('div', 'pr-ai-pane');
+        paneSetup.id = 'pr-ai-pane-setup';
+
         errorBar = el('div', 'pr-ai-error');
         errorBar.hidden = true;
 
@@ -400,7 +561,6 @@
 
         loadingBox = el('p', 'pr-ai-hint', '正在检查当前账号的专属 AI 密钥状态…');
 
-        // View 1: no key yet
         viewNone = el('div', 'pr-ai-view-none');
         viewNone.hidden = true;
         viewNone.appendChild(el(
@@ -418,7 +578,6 @@
         generateBtn.addEventListener('click', function () { mutateKey('issue'); });
         viewNone.appendChild(generateBtn);
 
-        // View 2 / 3: key exists
         viewActive = el('div', 'pr-ai-view-active');
         viewActive.hidden = true;
         const keyDisplayRow = el('div', 'pr-ai-key-display-row');
@@ -513,7 +672,18 @@
         });
         const clientsHint = el('span', 'pr-ai-clients', '支持 Antigravity · Codex · Claude Code · Cursor');
         actionRow.append(copyPromptBtn, clientsHint);
-        promptCard.append(promptHead, promptBox, actionRow);
+
+        afterCopyNudge = el('div', 'pr-ai-nudge');
+        afterCopyNudge.id = 'pr-ai-after-copy-nudge';
+        afterCopyNudge.hidden = true;
+        afterCopyNudge.appendChild(el('span', null, '已复制！发给 AI 验证连通后，不知道怎么开口？'));
+        const goUsageBtn = el('button', 'pr-ai-link-btn', '看常用话术 →');
+        goUsageBtn.id = 'pr-ai-go-usage-btn';
+        goUsageBtn.type = 'button';
+        goUsageBtn.addEventListener('click', function () { switchMainTab('usage'); });
+        afterCopyNudge.appendChild(goUsageBtn);
+
+        promptCard.append(promptHead, promptBox, actionRow, afterCopyNudge);
 
         // Collapsible manual config drawer
         const manualSection = el('div', 'pr-ai-manual');
@@ -585,8 +755,13 @@
         manualPanel.append(urlRow, tabBar, codeWrap);
         manualSection.append(manualToggleBtn, manualPanel);
 
-        body.append(errorBar, keyCard, promptCard, manualSection);
-        modal.append(header, body);
+        paneSetup.append(errorBar, keyCard, promptCard, manualSection);
+
+        // Pane 2: Usage examples & trigger guide
+        paneUsage = buildUsagePane();
+
+        body.append(paneSetup, paneUsage);
+        modal.append(headerWrap, body);
         backdrop.appendChild(modal);
         document.body.appendChild(backdrop);
         renderModal();
@@ -596,9 +771,11 @@
         if (!isActive()) return;
         if (!modal) buildModal();
         state.open = true;
+        state.activeTab = 'setup';
         state.rawKey = '';
         state.keyVisible = false;
         state.pendingAction = null;
+        state.copiedSetup = false;
         backdrop.hidden = false;
         if (triggerBtn) triggerBtn.setAttribute('aria-expanded', 'true');
         closeBtn.focus();
@@ -614,6 +791,7 @@
         state.rawKey = '';
         state.keyVisible = false;
         state.pendingAction = null;
+        state.copiedSetup = false;
         clearTimers();
         if (promptBox) promptBox.textContent = '';
         if (manualCode) manualCode.textContent = '';
@@ -663,6 +841,7 @@
     function unmount() {
         state.generation += 1;
         state.open = false;
+        state.activeTab = 'setup';
         state.loading = false;
         state.busy = false;
         state.hasKey = false;
@@ -671,6 +850,7 @@
         state.userName = '';
         state.keyVisible = false;
         state.pendingAction = null;
+        state.copiedSetup = false;
         state.manualOpen = false;
         state.error = '';
         clearTimers();
@@ -681,6 +861,7 @@
             backdrop.parentElement.removeChild(backdrop);
         }
         backdrop = modal = closeBtn = null;
+        tabSetupBtn = tabUsageBtn = paneSetup = paneUsage = afterCopyNudge = null;
         ownerLabel = statusPill = errorBar = loadingBox = null;
         viewNone = generateBtn = viewActive = keyDisplay = keyMeta = revealBtn = null;
         askRotateBtn = askRevokeBtn = confirmBar = confirmText = confirmCancelBtn = confirmOkBtn = null;

@@ -909,7 +909,10 @@ class Server:
                       'capabilities': {'tools': {'listChanged': False}},
                       'serverInfo': {'name': 'pr-agent', 'version': '1.1.0'},
                       'instructions': (
-                          '215lab PR CRM MCP server. Follow these non-negotiable rules: '
+                          '215lab PR CRM (pr-agent) MCP server. Proactively invoke these tools whenever the user asks about '
+                          'PR CRM, PR projects, influencers/creators/media onboarding or deduplication (查重/入库/风控), '
+                          'follow-ups/unread replies (待跟进/未读/日报), client review preparation or revision requests (备料送审/甲方审核/需补充资料), '
+                          'sample shipping (寄样/SKU), or published coverage (上线成果). Follow these non-negotiable rules: '
                           '(1) Always run dedupe_media before creating/updating media; STOP and report if outreach_blocked=true. '
                           '(2) For social creators (YouTube/TikTok/Instagram/X/Bilibili/Xiaohongshu), use channel/profile homepage URLs only—never bare platform domains or single video URLs. '
                           '(3) Before brand review, populate review_materials_url, review_format, review_brief (plus cooperation_mode, quoted_fee, fee_currency, deliverables for paid/hybrid deals). '

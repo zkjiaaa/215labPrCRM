@@ -1,11 +1,14 @@
 ---
 name: pr-crm-workflow
 description: >-
-  215lab PR CRM end-to-end operational workflow for AI agents. Use when onboarding
-  influencers/creators/media, running deduplication and outreach risk checks, logging
-  outreach progress, preparing client-review packages, checking client approval results
-  or revision requests, generating daily PR digests, updating sample shipping details,
-  or recording published coverage in the 215lab EspoCRM PR system.
+  215lab PR CRM（EspoCRM / pr-agent MCP）端到端 PR 作业规范与工具流。当用户提到 PR CRM、
+  网红/博主/KOL/媒体查重与建档入库、外联风控避雷、建联跟进、每日未读与待跟进巡检、PR 日报、
+  备料送审与待人工放行清单、甲方审核结果与需补充资料复审、样机寄送与物流信息、或登记已上线
+  报道/评测成果时使用。Also use when onboarding influencers/creators/media, running
+  deduplication and outreach risk checks, logging outreach progress, preparing
+  client-review packages, checking client approval results or revision requests,
+  generating daily PR digests, updating sample shipping details, or recording
+  published coverage in the 215lab EspoCRM PR system.
 ---
 
 # 215lab PR CRM 标准作业 Skill
