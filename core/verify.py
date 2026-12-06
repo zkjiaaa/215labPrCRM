@@ -37,10 +37,10 @@ def verify():
     manifest = read(ROOT / 'manifest.json')
     assert (manifest['name'], manifest['version'], manifest['acceptableVersions'],
             manifest['php'], manifest['releaseDate']) == (
-                '215lab PR Core', '1.3.3', ['10.1.4'], ['>=8.3'], '2026-11-28')
+                '215lab PR Core', '1.4.0', ['10.1.4'], ['>=8.3'], '2026-11-29')
     assert read(RESOURCES / 'module.json')['order'] == 10
 
-    expected_counts = {'Account': 12, 'Contact': 2, 'CPrProject': 12,
+    expected_counts = {'Account': 16, 'Contact': 11, 'CPrProject': 18,
                        'CPrProjectMedia': 34, 'CPrCoverage': 1, 'Email': 1}
     for scope, expected in expected_counts.items():
         definition = read(RESOURCES / f'metadata/entityDefs/{scope}.json')
@@ -216,7 +216,13 @@ def verify():
         assert set(archive.namelist()) == {p.relative_to(ROOT).as_posix() for p in sources}
         for path in sources:
             assert archive.read(path.relative_to(ROOT).as_posix()) == path.read_bytes(), path
-    print(f'PASS: {len(json_files)} JSON files; 62 new typed fields (including private email sync state); bilingual labels/options; 7 filters; relationships; panel conditions.')
+    date_guard = (MODULE / 'Hooks/CPrProject/ProjectDateGuard.php').read_text()
+    assert 'implements BeforeSave' in date_guard and 'cStartDate' in date_guard and 'cEndDate' in date_guard
+    core_layout = (MODULE / 'Setup/CoreLayout.php').read_text()
+    assert "insertListColumnAfter('Account', 'cMonthlyVisits', ['name' => 'cMediaTier'" in core_layout
+    assert "insertListColumnAfter('Contact', 'name', ['name' => 'cEditorialRole'" in core_layout
+    assert 'AI 执行约束（选填，可留空）' in core_layout
+    print(f'PASS: {len(json_files)} JSON files; 81 new typed fields (including private email sync state); bilingual labels/options; 7 filters; relationships; panel conditions.')
     print(f'PASS: archive CRC, {len(sources)} entries, source bytes and module-only file boundaries.')
     php = shutil.which('php')
     php_files = sorted(ROOT.rglob('*.php'))

@@ -9,14 +9,15 @@ use Espo\Tools\LayoutManager\LayoutManager;
 
 final class CoreLayout
 {
+    /** @var array<string, array> */
+    private array $staged = [];
+
     public function __construct(private LayoutManager $layouts, private Metadata $metadata) {}
 
     public function install(): void
     {
         $this->account();
-        $this->mergePanels('Contact', [
-            $this->panel('contactSafety', '联系与风控', ['cContactReachability', 'cDoNotContact'], 'Contact'),
-        ]);
+        $this->contact();
         $this->project();
         $this->projectMedia();
         $this->coverage();
@@ -27,12 +28,13 @@ final class CoreLayout
     {
         $groups = [
             ['basicInformation', '基本资料', [
-                'name', 'website', 'parent', 'cEntityType', 'cMediaStatus', 'cOutreachPolicy',
-                'cMarket', 'cLark9ykX5oR', 'cLarkAQnXgIy', 'cLarkM7OPIEA', 'description',
+                'name', 'website', 'parent', 'cEntityType', 'cMediaScopeType', 'cMediaStatus',
+                'cOutreachPolicy', 'cMarket', 'cLark9ykX5oR', 'cLarkAQnXgIy',
+                'cVerticalCategories', 'cLarkM7OPIEA', 'cMediaBio', 'description',
             ]],
             ['trafficAndAudience', '体量与受众口径', [
-                'cMonthlyVisits', 'cTrafficMetricType', 'cTrafficScope', 'cTrafficPeriod',
-                'cTrafficSourceType', 'cLarkCqbd5WB',
+                'cMonthlyVisits', 'cMediaTier', 'cTrafficMetricType', 'cTrafficScope',
+                'cTrafficPeriod', 'cTrafficSourceType', 'cLarkCqbd5WB',
             ]],
             ['channelsAndSocialMedia', '多渠道/社媒资料', [
                 'cPrimaryPlatform', 'cFollowerCount', 'cAvgViews', 'cLastActiveDate',
@@ -65,23 +67,82 @@ final class CoreLayout
         }
         // Retain any other fields already on the form, including all legacy cLark fields.
         $layout[3]['rows'] = [...$layout[3]['rows'], ...$extraRows];
-        $this->layouts->set($layout, 'Account', 'detail');
+        $this->write('Account', 'detail', $layout);
+
+        $this->insertListColumnAfter('Account', 'cMonthlyVisits', ['name' => 'cMediaTier', 'width' => 12]);
+        $this->appendFilters('Account', [
+            'cMediaTier', 'cMediaScopeType', 'cVerticalCategories', 'cEntityType', 'cOutreachPolicy',
+        ]);
+    }
+
+    private function contact(): void
+    {
+        $this->mergePanels('Contact', [
+            $this->panel('editorialProfile', '编辑档案与擅长领域', [
+                'cContactType', 'cEditorialRole', 'title', 'cEditorialDepartment',
+                'accounts', 'cBeats', 'cEditorialBeat', 'cLocation', 'cLanguages',
+                'cAuthorPageUrl', 'cEditorBio', 'cRecentArticles',
+            ], 'Contact'),
+            $this->panel('contactSafety', '联系与风控', ['cContactReachability', 'cDoNotContact'], 'Contact'),
+        ]);
+        $this->insertListColumnAfter('Contact', 'name', ['name' => 'cEditorialRole', 'width' => 14]);
+        $this->appendList('Contact', ['cBeats']);
+        $this->appendFilters('Contact', [
+            'cEditorialRole', 'cContactType', 'cBeats', 'cLanguages',
+            'cContactReachability', 'cDoNotContact',
+        ]);
     }
 
     private function project(): void
     {
         $this->ensureProjectPanel('CPrProject', [
             'name', 'cLarkpWcBP5v', 'cLarkdLoFUgH', 'cLarkKxpMRDb',
-            'cLarkZf0Q82k', 'assignedUser', 'description',
+            'cLarkZf0Q82k', 'cStartDate', 'cEndDate', 'assignedUser', 'description',
         ]);
+        $this->ensureProjectDateRow();
         $this->mergePanels('CPrProject', [
-            $this->panel('executionRules', '执行规则与产品档案', [
-                'cAllowedChannels', 'cBlockedChannels', 'cMinMonthlyVisits', 'cMinFollowers',
-                'cMinAvgViews', 'cPaidPolicy', 'cDefaultSamplePolicy', 'cSenderEmail',
-                'cSenderName', 'cProductSkuCatalog', 'cFactSheetUrl', 'cRulebookSummary',
+            $this->panel('competitorAndCrowdfunding', '竞品与产品背书', [
+                'cCompetitorBrands', 'cCompetitorProducts', 'cCrowdfundingUrl', 'cCrowdfundingNote',
+            ], 'CPrProject'),
+            $this->panel('productAndOutreach', '产品档案与外联配置', [
+                'cSenderEmail', 'cSenderName', 'cFactSheetUrl', 'cPaidPolicy',
+                'cDefaultSamplePolicy', 'cProductSkuCatalog',
+            ], 'CPrProject'),
+            $this->panel('aiConstraints', 'AI 执行约束（选填，可留空）', [
+                'cAllowedChannels', 'cBlockedChannels', 'cMinMonthlyVisits',
+                'cMinFollowers', 'cMinAvgViews', 'cRulebookSummary',
             ], 'CPrProject'),
         ]);
         $this->bottomPanels('CPrProject', ['stream', 'mediaPool', 'coverage']);
+        $this->appendList('CPrProject', ['cStartDate', 'cEndDate']);
+        $this->appendFilters('CPrProject', ['cStartDate', 'cEndDate', 'cPaidPolicy']);
+    }
+
+    private function ensureProjectDateRow(): void
+    {
+        $layout = $this->read('CPrProject', 'detail');
+        $layout = $this->removeFields($layout, ['cStartDate', 'cEndDate']);
+        $dateRow = [['name' => 'cStartDate'], ['name' => 'cEndDate']];
+        foreach ($layout as &$panel) {
+            if (($panel['label'] ?? '') !== '项目资料') {
+                continue;
+            }
+            $rows = $panel['rows'] ?? [];
+            $insertAt = count($rows);
+            foreach ($rows as $index => $row) {
+                foreach ($row as $cell) {
+                    if (is_array($cell) && ($cell['name'] ?? null) === 'description') {
+                        $insertAt = $index;
+                        break 2;
+                    }
+                }
+            }
+            array_splice($rows, $insertAt, 0, [$dateRow]);
+            $panel['rows'] = $rows;
+            break;
+        }
+        unset($panel);
+        $this->write('CPrProject', 'detail', $layout);
     }
 
     private function projectMedia(): void
@@ -136,7 +197,7 @@ final class CoreLayout
             }
         }
         unset($panel);
-        $this->layouts->set($layout, $scope, 'detail');
+        $this->write($scope, 'detail', $layout);
         $this->bottomPanels($scope, ['stream']);
     }
 
@@ -145,7 +206,7 @@ final class CoreLayout
         $layout = $this->read($scope, 'detail');
         if (!in_array('项目资料', array_column($layout, 'label'), true)) {
             array_unshift($layout, $this->panel('projectInformation', '项目资料', $fields, $scope));
-            $this->layouts->set($layout, $scope, 'detail');
+            $this->write($scope, 'detail', $layout);
         }
     }
 
@@ -173,7 +234,7 @@ final class CoreLayout
             $panel['rows'] = [...$panel['rows'], ...$remaining];
             $layout[] = $panel;
         }
-        $this->layouts->set(array_values($layout), $scope, 'detail');
+        $this->write($scope, 'detail', array_values($layout));
     }
 
     private function removeFields(array $layout, array $fields): array
@@ -246,11 +307,48 @@ final class CoreLayout
         $this->layouts->set((object) $panels, $scope, 'bottomPanelsDetail');
     }
 
+    private function insertListColumnAfter(string $scope, string $anchor, array $column): void
+    {
+        $list = $this->read($scope, 'list');
+        if (!$list) {
+            $list = [['name' => 'name', 'link' => true]];
+        }
+        $targetName = $column['name'];
+        $existing = null;
+        $cleaned = [];
+        foreach ($list as $item) {
+            if (($item['name'] ?? null) === $targetName) {
+                $existing = $item;
+                unset($existing['hidden']);
+                continue;
+            }
+            $cleaned[] = $item;
+        }
+        $entry = $existing ? array_replace($column, $existing) : $column;
+        unset($entry['hidden']);
+
+        $inserted = false;
+        $result = [];
+        foreach ($cleaned as $item) {
+            $result[] = $item;
+            if (($item['name'] ?? null) === $anchor) {
+                $result[] = $entry;
+                $inserted = true;
+            }
+        }
+        if (!$inserted) {
+            $result[] = $entry;
+        }
+        $this->write($scope, 'list', $result);
+    }
+
     private function appendList(string $scope, array $names): void
     {
         $list = $this->read($scope, 'list');
         if (!$list) {
-            $list = [['name' => 'name', 'link' => true], ['name' => 'media'], ['name' => 'cCurrentStage']];
+            $list = $scope === 'CPrProjectMedia'
+                ? [['name' => 'name', 'link' => true], ['name' => 'media'], ['name' => 'cCurrentStage']]
+                : [['name' => 'name', 'link' => true]];
         }
         foreach ($names as $name) {
             $found = false;
@@ -265,7 +363,7 @@ final class CoreLayout
                 $list[] = ['name' => $name];
             }
         }
-        $this->layouts->set($list, $scope, 'list');
+        $this->write($scope, 'list', $list);
     }
 
     private function appendFilters(string $scope, array $names): void
@@ -276,11 +374,20 @@ final class CoreLayout
                 $filters[] = $name;
             }
         }
-        $this->layouts->set($filters, $scope, 'filters');
+        $this->write($scope, 'filters', $filters);
+    }
+
+    private function write(string $scope, string $name, array $data): void
+    {
+        $this->staged["$scope:$name"] = $data;
+        $this->layouts->set($data, $scope, $name);
     }
 
     private function read(string $scope, string $name): array
     {
+        if (array_key_exists("$scope:$name", $this->staged)) {
+            return $this->staged["$scope:$name"];
+        }
         return json_decode($this->layouts->get($scope, $name) ?? '[]', true, 512, JSON_THROW_ON_ERROR) ?? [];
     }
 }

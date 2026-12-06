@@ -1,9 +1,64 @@
 {
     "fields": {
+        "cContactType": "联系人类型",
+        "cEditorialRole": "职位",
+        "cEditorialDepartment": "所属部门/板块",
+        "cBeats": "擅长领域（Beats）",
+        "cLocation": "所在地区",
+        "cLanguages": "写作语言",
+        "cEditorBio": "编辑简介（Bio）",
+        "cRecentArticles": "近期代表作",
+        "cAuthorPageUrl": "作者主页 / Muck Rack",
         "cContactReachability": "联系入口可达性",
-        "cDoNotContact": "禁止联系"
+        "cDoNotContact": "禁止联系",
+        "title": "具体头衔（原文）",
+        "accounts": "供稿媒体"
     },
     "options": {
+        "cContactType": {
+            "个人编辑/记者": "个人编辑/记者",
+            "编辑部门/公共入口": "编辑部门/公共入口"
+        },
+        "cEditorialRole": {
+            "Editor": "Editor（编辑）",
+            "Senior Editor": "Senior Editor（资深编辑）",
+            "Editor-in-Chief": "Editor-in-Chief（主编）",
+            "Managing Editor": "Managing Editor（执行主编）",
+            "Freelancer": "Freelancer（自由撰稿人）",
+            "Staff Writer / Reporter": "Staff Writer / Reporter（记者/撰稿人）",
+            "Reviewer / Tester": "Reviewer / Tester（测评编辑）",
+            "Contributing Editor": "Contributing Editor（特约编辑）",
+            "Editorial Desk": "Editorial Desk（编辑部公邮）",
+            "Creator / Host": "Creator / Host（创作者/主持人）",
+            "PR / Partnerships": "PR / Partnerships（商务/合作）",
+            "Other": "Other（其他）"
+        },
+        "cBeats": {
+            "Smart Home（智能家居）": "Smart Home（智能家居）",
+            "Home Improvement（家居装修）": "Home Improvement（家居装修）",
+            "Gardening & Outdoor（园艺户外）": "Gardening & Outdoor（园艺户外）",
+            "Gaming（游戏）": "Gaming（游戏）",
+            "3C / Consumer Tech（消费电子）": "3C / Consumer Tech（消费电子）",
+            "Home Appliances（家电厨电）": "Home Appliances（家电厨电）",
+            "Reviews & Testing（产品评测）": "Reviews & Testing（产品评测）",
+            "Buying Guides & Deals（导购/折扣）": "Buying Guides & Deals（导购/折扣）",
+            "Energy & Sustainability（能源环保）": "Energy & Sustainability（能源环保）",
+            "Lifestyle（生活方式）": "Lifestyle（生活方式）",
+            "Tech News（科技资讯）": "Tech News（科技资讯）",
+            "AI & Software（AI与软件）": "AI & Software（AI与软件）",
+            "Other": "Other（其他）"
+        },
+        "cLanguages": {
+            "英语": "英语",
+            "德语": "德语",
+            "法语": "法语",
+            "意大利语": "意大利语",
+            "西班牙语": "西班牙语",
+            "日语": "日语",
+            "中文": "中文",
+            "荷兰语": "荷兰语",
+            "其他": "其他"
+        },
         "cContactReachability": {
             "可达": "可达",
             "退信硬失败": "退信硬失败",
@@ -24,6 +79,7 @@
         "付费合作条款": "付费合作条款",
         "联盟合作配置": "联盟合作配置",
         "项目选媒与风控": "项目选媒与风控",
+        "编辑档案与擅长领域": "编辑档案与擅长领域",
         "联系与风控": "联系与风控"
     }
 }

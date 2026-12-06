@@ -1,5 +1,25 @@
 {
     "fields": {
+        "cStartDate": {
+            "type": "date"
+        },
+        "cEndDate": {
+            "type": "date"
+        },
+        "cCompetitorBrands": {
+            "type": "text"
+        },
+        "cCompetitorProducts": {
+            "type": "text"
+        },
+        "cCrowdfundingUrl": {
+            "type": "url",
+            "maxLength": 1024
+        },
+        "cCrowdfundingNote": {
+            "type": "varchar",
+            "maxLength": 255
+        },
         "cAllowedChannels": {
             "type": "multiEnum",
             "options": [
@@ -40,6 +60,7 @@
             "type": "enum",
             "options": [
                 "严禁付费",
+                "优先免费（付费可人工复核谈免）",
                 "仅评估报价",
                 "允许预算内付费"
             ]

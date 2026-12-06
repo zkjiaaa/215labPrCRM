@@ -1,6 +1,10 @@
 {
     "fields": {
         "cEntityType": "Entity Type",
+        "cMediaScopeType": "Media Scope",
+        "cVerticalCategories": "Vertical Categories",
+        "cMediaBio": "Media Bio",
+        "cMediaTier": "Media Tier",
         "cNormalizedDomain": "Normalized Domain",
         "cAliasDomains": "Alias Domains / Related Sites or Channels",
         "cOutreachPolicy": "Outreach Policy",
@@ -20,6 +24,36 @@
             "社媒创作者": "Social Creator",
             "混合媒体": "Hybrid Media",
             "出版集团或MCN代理": "Publishing Group / MCN Agency"
+        },
+        "cMediaScopeType": {
+            "综合型媒体": "General / Multi-Vertical Media",
+            "垂类专业媒体": "Vertical Specialist Media",
+            "评测与导购媒体": "Reviews & Buying Guide Media",
+            "商业与行业媒体": "Business & Trade Media",
+            "个人/社媒创作者": "Individual / Social Creator"
+        },
+        "cVerticalCategories": {
+            "智能家居": "Smart Home",
+            "3C/消费电子": "3C / Consumer Tech",
+            "家居装修": "Home Improvement",
+            "园艺户外": "Gardening & Outdoor",
+            "厨电家电": "Kitchen & Home Appliances",
+            "游戏电竞": "Gaming & Esports",
+            "生活方式": "Lifestyle",
+            "储能/新能源": "Energy & Outdoor Power",
+            "数码摄影": "Photo & Video",
+            "科技新闻": "Tech News",
+            "母婴/宠物": "Home & Pet",
+            "其他": "Other"
+        },
+        "cMediaTier": {
+            "Tier 1A": "Tier 1A",
+            "Tier 1B": "Tier 1B",
+            "Tier 2": "Tier 2",
+            "Tier 2B": "Tier 2B",
+            "Tier 2C": "Tier 2C",
+            "Tier 3": "Tier 3",
+            "待评估": "To Evaluate"
         },
         "cOutreachPolicy": {
             "允许主动建联": "Proactive Outreach Allowed",

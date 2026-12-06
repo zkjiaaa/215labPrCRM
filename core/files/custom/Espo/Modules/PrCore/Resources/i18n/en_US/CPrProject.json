@@ -1,5 +1,11 @@
 {
     "fields": {
+        "cStartDate": "Project Start Date",
+        "cEndDate": "Project End Date",
+        "cCompetitorBrands": "Top 3 Competitor / Benchmark Brands",
+        "cCompetitorProducts": "Benchmark Competitor Models / SKUs",
+        "cCrowdfundingUrl": "Crowdfunding Product URL",
+        "cCrowdfundingNote": "Crowdfunding Proof Summary",
         "cAllowedChannels": "Allowed Channels",
         "cBlockedChannels": "Blocked Channels",
         "cMinMonthlyVisits": "Minimum Monthly Visits",
@@ -34,6 +40,7 @@
         },
         "cPaidPolicy": {
             "严禁付费": "Paid Cooperation Prohibited",
+            "优先免费（付费可人工复核谈免）": "Earned First (Manual Review to Negotiate Free)",
             "仅评估报价": "Evaluate Quotes Only",
             "允许预算内付费": "Paid Within Budget Allowed"
         },
@@ -50,6 +57,9 @@
         "多渠道/社媒资料": "Channels and Social Media",
         "来源与核验": "Sources and Verification",
         "项目资料": "Project Information",
+        "竞品与产品背书": "Competitors and Product Proof",
+        "产品档案与外联配置": "Product Catalog and Outreach Settings",
+        "AI 执行约束（选填，可留空）": "AI Execution Constraints (Optional)",
         "执行规则与产品档案": "Execution Rules and Product Catalog",
         "外联与跟进状态": "Outreach and Follow-up",
         "合作条件与样机物流": "Cooperation and Sample Logistics",

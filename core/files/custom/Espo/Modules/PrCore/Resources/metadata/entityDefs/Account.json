@@ -9,6 +9,48 @@
                 "出版集团或MCN代理"
             ]
         },
+        "cMediaScopeType": {
+            "type": "enum",
+            "options": [
+                "综合型媒体",
+                "垂类专业媒体",
+                "评测与导购媒体",
+                "商业与行业媒体",
+                "个人/社媒创作者"
+            ]
+        },
+        "cVerticalCategories": {
+            "type": "multiEnum",
+            "options": [
+                "智能家居",
+                "3C/消费电子",
+                "家居装修",
+                "园艺户外",
+                "厨电家电",
+                "游戏电竞",
+                "生活方式",
+                "储能/新能源",
+                "数码摄影",
+                "科技新闻",
+                "母婴/宠物",
+                "其他"
+            ]
+        },
+        "cMediaBio": {
+            "type": "text"
+        },
+        "cMediaTier": {
+            "type": "enum",
+            "options": [
+                "Tier 1A",
+                "Tier 1B",
+                "Tier 2",
+                "Tier 2B",
+                "Tier 2C",
+                "Tier 3",
+                "待评估"
+            ]
+        },
         "cNormalizedDomain": {
             "type": "varchar",
             "maxLength": 255
