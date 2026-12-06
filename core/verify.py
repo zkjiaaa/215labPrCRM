@@ -37,7 +37,7 @@ def verify():
     manifest = read(ROOT / 'manifest.json')
     assert (manifest['name'], manifest['version'], manifest['acceptableVersions'],
             manifest['php'], manifest['releaseDate']) == (
-                '215lab PR Core', '1.4.3', ['10.1.4'], ['>=8.3'], '2026-12-06')
+                '215lab PR Core', '1.4.4', ['10.1.4'], ['>=8.3'], '2026-12-06')
     assert read(RESOURCES / 'module.json')['order'] == 10
 
     expected_counts = {'Account': 16, 'Contact': 11, 'CPrProject': 18,

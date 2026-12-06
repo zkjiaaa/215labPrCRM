@@ -419,7 +419,7 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(result['result']['protocolVersion'], '2025-06-18')
         self.assertIn('tools', result['result']['capabilities'])
         self.assertEqual(rpc('initialize')['result']['protocolVersion'], '2024-11-05')
-        self.assertEqual(len(rpc('tools/list')['result']['tools']), 11)
+        self.assertEqual(len(rpc('tools/list')['result']['tools']), 13)
         self.assertEqual(rpc('ping')['result'], {})
         result = rpc('tools/call', {'name': 'get_project_rulebook', 'arguments': {'project_id': 'p1'}})['result']
         self.assertFalse(result['isError'])
@@ -629,6 +629,26 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(res_search['returned'], 1)
         acc_single_gets = [ident for m, scope, ident, _, _ in self.http.calls if m == 'GET' and scope == 'Account' and ident]
         self.assertEqual(len(acc_single_gets), 0)
+
+    def test_submit_for_review_and_record_brand_decision(self):
+        with patch.object(self.api, 'request', return_value={'submitted': [{'id': 'pm1', 'name': 'Example'}], 'skipped': []}) as mock_req:
+            out = self.call('submit_for_review', project_media_ids=['pm1'])
+            self.assertEqual(len(out['submitted']), 1)
+            mock_req.assert_called_once_with('POST', 'PrReview/media/batch', {'action': 'batchSubmit', 'ids': ['pm1']})
+
+        with self.assertRaises(s.ToolError):
+            self.call('submit_for_review', project_media_ids=[])
+
+        with patch.object(self.api, 'request', return_value={'id': 'sub1', 'status': 'approved'}) as mock_req, \
+             patch.object(self.api, 'get', return_value={'id': 'pm1', 'cBrandDecision': '已通过', 'cReviewStatus': '已通过', 'cCurrentStage': '05 合作条件确认'}):
+            out = self.call('record_brand_decision', project_media_id='pm1', decision='已通过', reason='甲方飞书确认', decided_by='Leanne')
+            self.assertEqual(out['submission']['status'], 'approved')
+            self.assertEqual(out['project_media']['brand_decision'], '已通过')
+            mock_req.assert_called_once_with(
+                'POST',
+                'PrReview/media/pm1',
+                {'action': 'decide', 'decision': 'approved', 'reason': '甲方飞书确认', 'actorName': 'Leanne'},
+            )
 
     def test_subprocess_stdout_protocol_only(self):
         payload = b'{"jsonrpc":"2.0","id":1,"method":"initialize"}\n'

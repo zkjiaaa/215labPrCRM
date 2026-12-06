@@ -406,6 +406,134 @@ final class Review
         return $result;
     }
 
+    public function recordDecision(
+        string $mediaId,
+        string $decision,
+        string $reason = '',
+        string $actorName = '',
+    ): array {
+        if (!isset(self::DECISIONS[$decision]) || mb_strlen($reason) > 2000) {
+            throw new BadRequest('请选择有效的审核结果。理由最多 2,000 字。');
+        }
+        $actorName = $this->normalizeActorName($actorName);
+        $media = $this->orm->getEntityById('CPrProjectMedia', $mediaId) ?? throw new NotFound();
+        if (!$this->acl->checkEntityEdit($media)) {
+            throw new Forbidden();
+        }
+        $projectId = $media->get('prProjectId') ?: throw new BadRequest('请先关联 PR 项目。');
+
+        $context = null;
+        $result = $this->orm->getTransactionManager()->run(function () use (
+            $projectId, $mediaId, $decision, $reason, $actorName, &$context,
+        ): array {
+            $project = $this->locked('CPrProject', $projectId);
+            $media = $this->locked('CPrProjectMedia', $mediaId);
+            if ($media->get('prProjectId') !== $projectId ||
+                !$this->acl->checkEntityRead($project) || !$this->acl->checkEntityEdit($media)) {
+                throw new Forbidden();
+            }
+
+            $submissionId = $media->get('cReviewSubmissionId');
+            $submission = $submissionId ? $this->orm->getEntityById(self::SUBMISSION, $submissionId) : null;
+            if (!$submission || $submission->get('projectMediaId') !== $mediaId) {
+                $accountId = $media->get('mediaId');
+                $account = $accountId ? $this->orm->getEntityById('Account', $accountId) : null;
+                if ($account && !$this->acl->checkEntityRead($account)) {
+                    throw new Forbidden();
+                }
+                $website = ($account && $this->acl->checkField('Account', 'website'))
+                    ? $this->safeUrl($account->get('website'))
+                    : null;
+                $materials = $this->safeUrl($media->get('cReviewMaterialsUrl')) ?: $website;
+                $format = trim((string) $media->get('cReviewFormat'));
+                $brief = trim((string) $media->get('cReviewBrief'));
+                $revisionNote = trim((string) ($this->snapshotField($media, 'CPrProjectMedia', 'cReviewRevisionNote') ?? ''));
+                $snapshot = [
+                    'name' => $account ? $account->get('name') : ($this->mediaDisplayName($media) ?: $mediaId),
+                    'website' => $website,
+                    'materialsUrl' => $materials,
+                    'format' => $format !== '' ? $format : null,
+                    'brief' => $brief !== '' ? $brief : ($reason !== '' ? $reason : null),
+                    'revisionNote' => $revisionNote !== '' ? $revisionNote : null,
+                ];
+                if ($account) {
+                    foreach ([
+                        'markets' => 'cMarket', 'mediaTypes' => 'cLarkAQnXgIy',
+                        'primaryPlatform' => 'cPrimaryPlatform', 'monthlyVisits' => 'cMonthlyVisits',
+                        'trafficMetricType' => 'cTrafficMetricType', 'trafficScope' => 'cTrafficScope',
+                        'trafficPeriod' => 'cTrafficPeriod', 'trafficSourceType' => 'cTrafficSourceType',
+                        'followerCount' => 'cFollowerCount', 'avgViews' => 'cAvgViews',
+                        'audience' => 'cLarkCqbd5WB',
+                    ] as $key => $field) {
+                        $value = $this->snapshotField($account, 'Account', $field);
+                        $snapshot[$key] = in_array($key, ['markets', 'mediaTypes'], true)
+                            ? (is_array($value) ? $value : []) : $value;
+                    }
+                }
+                foreach ([
+                    'competitorCoverage' => 'cCompetitorCoverage', 'cooperationMode' => 'cCooperationMode',
+                    ...self::COMMERCIAL_FIELDS,
+                ] as $key => $field) {
+                    $snapshot[$key] = $this->snapshotField($media, 'CPrProjectMedia', $field);
+                }
+                $submission = $this->orm->createEntity(self::SUBMISSION, [
+                    'projectMediaId' => $mediaId,
+                    'snapshot' => (object) $snapshot,
+                    'status' => 'submitted',
+                    'revision' => 0,
+                ]);
+            } else {
+                $submission = $this->locked(self::SUBMISSION, $submission->getId());
+            }
+
+            $now = gmdate('Y-m-d H:i:s');
+            $history = $submission->get('history') ?? [];
+            $history[] = (object) [
+                'decision' => $decision,
+                'reason' => $reason,
+                'actor' => $actorName !== '' ? $actorName : 'PR Agent',
+                'at' => $now,
+            ];
+            $submission->set([
+                'status' => $decision,
+                'revision' => (int) $submission->get('revision') + 1,
+                'history' => $history,
+            ]);
+            $this->orm->saveEntity($submission);
+
+            [$brand, $review, $stage, $waiting, $next] = self::DECISIONS[$decision];
+            $alreadyAdvanced = $decision === self::APPROVED &&
+                in_array($media->get('cCurrentStage'), self::ADVANCED_STAGES, true);
+            $updates = [
+                'cReviewSubmissionId' => $submission->getId(),
+                'cBrandDecision' => $brand,
+                'cReviewStatus' => $review,
+                'cReviewDecisionReason' => $reason,
+                'cReviewDecisionAt' => $now,
+            ];
+            if (!$media->get('cReviewSubmittedAt')) {
+                $updates['cReviewSubmittedAt'] = $submission->get('createdAt') ?: $now;
+            }
+            if (!$alreadyAdvanced) {
+                $updates['cCurrentStage'] = $stage;
+                $updates['cWaitingOn'] = $waiting;
+                $updates['cNextAction'] = $next;
+            }
+            $media->set($updates);
+            $this->orm->saveEntity($media);
+
+            $context = [$media, $project];
+            $row = $this->summary($submission, $media);
+            $row['roundNumber'] = $this->roundCounts([$media->getId()])[$media->getId()] ?? 1;
+            return $row;
+        });
+
+        if ($context) {
+            $this->notifyDecision($context[0], $context[1], $decision, $reason, $actorName !== '' ? $actorName : 'PR Agent');
+        }
+        return $result;
+    }
+
     public function undoDecision(
         string $key,
         string $submissionId,

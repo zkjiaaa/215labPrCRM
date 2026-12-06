@@ -141,7 +141,7 @@ class StreamableHTTPTests(unittest.TestCase):
         status, hdrs, raw = self.req('POST', '/mcp', {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list'}, auth_v)
         self.assertEqual(status, 200)
         self.assertEqual(hdrs.get('mcp-protocol-version'), '2025-06-18')
-        self.assertEqual(len(json.loads(raw)['result']['tools']), 11)
+        self.assertEqual(len(json.loads(raw)['result']['tools']), 13)
 
         # tools/call via X-Api-Key with trailing slash path /mcp/
         status, _, raw = self.req('POST', '/mcp/', {

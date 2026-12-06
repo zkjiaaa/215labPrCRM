@@ -44,6 +44,14 @@ final class InternalAction implements Action
                 $this->review->submit($id);
                 return ResponseComposer::json(['submitted' => true]);
             }
+            if ($action === 'decide') {
+                $decision = is_string($body->decision ?? null) ? $body->decision : '';
+                $reason = is_string($body->reason ?? null) ? trim($body->reason) : '';
+                $actorName = is_string($body->actorName ?? null) ? trim($body->actorName) : '';
+                return ResponseComposer::json(
+                    $this->review->recordDecision($id, $decision, $reason, $actorName)
+                )->setHeader('Cache-Control', 'no-store');
+            }
             if ($action === 'history') {
                 return ResponseComposer::json($this->review->history($id));
             }

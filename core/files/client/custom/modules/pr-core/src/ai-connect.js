@@ -472,12 +472,12 @@
         const canBox = el('div', 'pr-ai-guardrail');
         canBox.append(
             el('div', 'pr-ai-guardrail-title is-allow', '✓ AI 可以帮你做'),
-            el('p', 'pr-ai-hint', '查重避雷、网红/媒体建档入库、查每日待跟进与资料缺口、准备送审包、更新寄样、登记上线成果。')
+            el('p', 'pr-ai-hint', '查重避雷、网红/媒体建档入库、查每日待跟进、提交甲方送审、同步已确认的审核结论、更新寄样与登记上线成果。')
         );
         const cantBox = el('div', 'pr-ai-guardrail');
         cantBox.append(
-            el('div', 'pr-ai-guardrail-title is-warn', '✗ 人工把关（AI 不会越权）'),
-            el('p', 'pr-ai-hint', '不会替你对外发邮件、不会删除任何记录、不会绕过人工直接提交甲方审核或修改审核结论。')
+            el('div', 'pr-ai-guardrail-title is-warn', '✗ 仍由你把关（AI 不会越权）'),
+            el('p', 'pr-ai-hint', '不会替你对外发邮件、不会删除任何记录、不会改动系统后台权限配置。')
         );
         guardrails.append(canBox, cantBox);
 
@@ -566,7 +566,7 @@
         viewNone.appendChild(el(
             'p',
             'pr-ai-hint',
-            '系统会为你当前账号生成一条专属的受限 API Key（仅含 PR Agent 业务权限，不能删除记录或越权修改审核结论；账号停用时自动失效）。'
+            '系统会为你当前账号生成一条专属的受限 API Key（仅含 PR Agent 业务权限，不能删除记录或操作后台管理；账号停用时自动失效）。'
         ));
         generateBtn = el('button', 'pr-ai-btn-primary');
         generateBtn.id = 'pr-ai-generate-btn';

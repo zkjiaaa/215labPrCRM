@@ -737,12 +737,12 @@ test('P2-3: CRM massSubmitForReview posts selected IDs and shows skipped reasons
     assert.match(viewsCreated[0].opts.data().lines, /BadMedia：缺少送审说明/);
 });
 
-test('release branding, version 1.7.0, and DOM text safety checks', () => {
+test('release branding, version 1.7.1, and DOM text safety checks', () => {
     const manifest = JSON.parse(readFileSync(join(__dirname, '../manifest.json'), 'utf8'));
-    assert.equal(manifest.version, '1.7.0');
+    assert.equal(manifest.version, '1.7.1');
     assert.match(html, /<footer>215lab · PR 项目协作门户<\/footer>/);
-    assert.match(html, /review\.css\?v=1\.7\.0"/);
-    assert.match(html, /review\.js\?v=1\.7\.0"/);
+    assert.match(html, /review\.css\?v=1\.7\.1"/);
+    assert.match(html, /review\.js\?v=1\.7\.1"/);
     assert.match(html, /id="onboarding-banner"/);
     assert.match(html, /id="actor-dialog"/);
     assert.match(html, /id="review-drawer"/);

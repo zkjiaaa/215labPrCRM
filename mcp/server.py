@@ -488,8 +488,15 @@ TOOLS = [
          {'media': object_schema(SPECS['Account'], ['name']), 'contact': object_schema(SPECS['Contact'], ['email'])}, ['media']),
     tool('add_media_to_project', '加入项目，保留后端唯一性和禁发校验；重复时后端会拒绝。',
          {'project_id': ID, 'media_id': ID, 'fields': object_schema(SPECS['CPrProjectMedia'])}, ['project_id', 'media_id']),
-    tool('update_project_media', '更新执行/物流/付费/联盟资料；禁止任何审核结论和关联重定向。',
+    tool('update_project_media', '更新执行/物流/付费/联盟/送审准备资料；提交甲方审核请用 submit_for_review，记录甲方审核结论请用 record_brand_decision。',
          {'project_media_id': ID, 'fields': object_schema(SPECS['CPrProjectMedia'])}, ['project_media_id', 'fields']),
+    tool('submit_for_review', '批量将已备齐送审资料的项目媒体提交甲方审核（创建正式送审批次、置为审核中并同步至甲方门户）。',
+         {'project_media_ids': {'type': 'array', 'items': ID}}, ['project_media_ids']),
+    tool('record_brand_decision', '为项目媒体记录甲方审核结论（已通过/需补充资料/待定/未通过），同步创建或更新送审历史记录并按结论推进阶段（通过后即可推进至 06 确认合作/寄样/上线）。',
+         {'project_media_id': ID,
+          'decision': {'type': 'string', 'enum': ['已通过', '需补充资料', '待定', '未通过', 'approved', 'needs_info', 'pending', 'rejected']},
+          'reason': {'type': 'string', 'maxLength': 2000},
+          'decided_by': {'type': 'string', 'maxLength': 80}}, ['project_media_id', 'decision']),
     tool('list_project_media', '按项目、阶段、甲方审核结论、送审准备度或关键词筛选项目媒体，返回审核与媒体核心指标。',
          {'project_id': ID,
           'current_stage': SPECS['CPrProjectMedia']['current_stage'],
@@ -780,6 +787,37 @@ class Server:
             raise ToolError('fields must contain at least one writable semantic field.')
         return semantic('CPrProjectMedia', self.api.request('PUT', 'CPrProjectMedia/' + project_media_id, encode('CPrProjectMedia', fields)))
 
+    def submit_for_review(self, project_media_ids):
+        if not project_media_ids or len(project_media_ids) > 200:
+            raise ToolError('project_media_ids must contain between 1 and 200 record IDs.')
+        return self.api.request('POST', 'PrReview/media/batch', {
+            'action': 'batchSubmit',
+            'ids': project_media_ids,
+        })
+
+    def record_brand_decision(self, project_media_id, decision, reason='', decided_by=''):
+        decision_map = {
+            '已通过': 'approved', 'approved': 'approved',
+            '需补充资料': 'needs_info', 'needs_info': 'needs_info',
+            '待定': 'pending', 'pending': 'pending',
+            '未通过': 'rejected', 'rejected': 'rejected',
+        }
+        canonical = decision_map.get(decision)
+        if not canonical:
+            raise ToolError('decision must be one of: 已通过, 需补充资料, 待定, 未通过.')
+        submission = self.api.request(
+            'POST',
+            'PrReview/media/' + urllib.parse.quote(project_media_id, safe=''),
+            {
+                'action': 'decide',
+                'decision': canonical,
+                'reason': (reason or '').strip(),
+                'actorName': (decided_by or 'PR Agent').strip(),
+            },
+        )
+        updated = semantic('CPrProjectMedia', self.api.get('CPrProjectMedia', project_media_id))
+        return {'submission': submission, 'project_media': updated}
+
     def project_rows(self, project_id):
         return [r for r in self.api.all('CPrProjectMedia') if not project_id or r.get('prProjectId') == project_id]
 
@@ -907,16 +945,16 @@ class Server:
             version = params.get('protocolVersion')
             result = {'protocolVersion': version if version in ('2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25') else '2024-11-05',
                       'capabilities': {'tools': {'listChanged': False}},
-                      'serverInfo': {'name': 'pr-agent', 'version': '1.1.0'},
+                      'serverInfo': {'name': 'pr-agent', 'version': '1.2.0'},
                       'instructions': (
                           '215lab PR CRM (pr-agent) MCP server. Proactively invoke these tools whenever the user asks about '
                           'PR CRM, PR projects, influencers/creators/media onboarding or deduplication (查重/入库/风控), '
-                          'follow-ups/unread replies (待跟进/未读/日报), client review preparation or revision requests (备料送审/甲方审核/需补充资料), '
-                          'sample shipping (寄样/SKU), or published coverage (上线成果). Follow these non-negotiable rules: '
+                          'follow-ups/unread replies (待跟进/未读/日报), client review submission or decisions (备料送审/提交审核/甲方审核/通过/需补充资料), '
+                          'sample shipping (寄样/SKU), or published coverage (上线成果). Follow these core rules: '
                           '(1) Always run dedupe_media before creating/updating media; STOP and report if outreach_blocked=true. '
                           '(2) For social creators (YouTube/TikTok/Instagram/X/Bilibili/Xiaohongshu), use channel/profile homepage URLs only—never bare platform domains or single video URLs. '
-                          '(3) Before brand review, populate review_materials_url, review_format, review_brief (plus cooperation_mode, quoted_fee, fee_currency, deliverables for paid/hybrid deals). '
-                          '(4) Never bypass human approval: stage records at 04 登记与审核 for human batch submission in EspoCRM. '
+                          '(3) Before submitting for review, populate review_materials_url, review_format, review_brief (plus cooperation_mode, quoted_fee, fee_currency, deliverables for paid/hybrid deals), then call submit_for_review. '
+                          '(4) To record confirmed brand approval/feedback (e.g., from client sheet/email/Feishu), call record_brand_decision with a clear reason/source; after approval, you may advance to 06 已确认合作/shipping/coverage. '
                           '(5) When revising a 需补充资料 record, include review_revision_note explaining the changes.'
                       )}
         elif method == 'ping':

@@ -18,8 +18,8 @@ description: >-
 ## 一、工具路由（远程 MCP 优先，纯文档零依赖）
 
 1. **默认使用远程 `pr-agent` MCP 工具**（团队零安装接入点：`https://pr.215lab.com/mcp`，支持 Antigravity / Codex / Claude Code / Cursor）：
-   `list_projects`、`get_project_rulebook`、`dedupe_media`、`upsert_media_and_contact`、`add_media_to_project`、`update_project_media`、`list_project_media`、`list_data_gaps`、`list_due_followups`、`record_coverage`、`post_stream_note`。
-   - 本 Skill 仅通过上述 11 个 MCP 工具即可跑通完整 6 步工作流，**无需在本地安装任何脚本或克隆仓库**。
+   `list_projects`、`get_project_rulebook`、`dedupe_media`、`upsert_media_and_contact`、`add_media_to_project`、`update_project_media`、`submit_for_review`、`record_brand_decision`、`list_project_media`、`list_data_gaps`、`list_due_followups`、`record_coverage`、`post_stream_note`。
+   - 本 Skill 仅通过上述 13 个 MCP 工具即可跑通完整 6 步工作流，**无需在本地安装任何脚本或克隆仓库**。
 2. **备选：若当前会话未挂载 MCP、且本地装有 `prcrm` CLI**，可退回 CLI：
    ```sh
    prcrm <subcommand> [--json]
@@ -36,7 +36,7 @@ description: >-
 2. **外部抓取信息先核实再使用**：通过爬虫/外部渠道扒取的媒体指标、邮箱、编辑职位或擅长领域（Beats），在用于正式外联发信或送审前，**必须提醒并确认信息准确无误**，严禁将未核实的抓取结果当成已验证事实发给甲方。
 3. **社媒网红必须填「频道主页」**：YouTube / TikTok / Instagram / X / Bilibili / 小红书等纯社媒创作者，必须传频道/账号主页链接（如 `https://www.youtube.com/@handle`、`https://www.tiktok.com/@handle`），**严禁传裸平台域名或单视频链接（如 `watch?v=...`）**。
 4. **送审必填 3 件套 + 商业条款完整**：准备给甲方审核前，必须填齐 `review_materials_url`（可访问 HTTP/HTTPS 链接）、`review_format`（具体交付形式）、`review_brief`（推荐理由与沟通意向）。付费或混合合作必须同时补齐 `cooperation_mode`、`quoted_fee`、`fee_currency` 和 `deliverables`。若项目付费政策为 `优先免费（付费可人工复核谈免）`，遇到对方报价应优先提示人工评估能否谈成免费。
-5. **坚持人工放行闸门**：AI 负责将送审资料填齐并把阶段设为 `04 登记与审核`，**严禁试图伪造审核状态或绕过人工直接对外发给甲方**；备完料后输出「待放行汇总表」，由人在 CRM 勾选「批量提交甲方审核」。
+5. **送审与审核结论必须走正式留痕工具**：提交甲方审核统一使用 `submit_for_review`（自动创建正式送审批次并同步至甲方审核门户）；将线下/飞书/邮件已确认的甲方审核结论回写 CRM 时，统一使用 `record_brand_decision` 并写清 `reason`（说明确认来源/依据）与 `decided_by`，严禁在无甲方确认依据时自行编造通过结论。
 6. **复审补料必须写清对照说明**：处理甲方退回的「需补充资料」时，补完字段的同时必须填写 `review_revision_note`（本次补料/修订说明），方便甲方在门户复审卡片上直接对照核验。
 
 ---
@@ -72,11 +72,9 @@ bin/prcrm prep-review <PROJECT_MEDIA_ID> \
   --mode "付费合作" --fee 1200 --currency EUR --deliverables "1 条长视频 + 置顶评论"
 ```
 
-### 步骤 4：汇总「待人工放行清单」交付给用户
-每批备料完成后，执行 `bin/prcrm list --project <PROJECT_ID> --ready`（或 `list_project_media(ready_for_review=True)`），用下方标准表格汇报给用户，并提醒用户操作路径：
-1. 打开 EspoCRM → **项目媒体** → 筛选 `04 登记与审核`；
-2. 勾选确认无误的记录 → 顶部 **操作 → 批量提交甲方审核**；
-3. 打开项目页 → **甲方审核链接 → 复制发甲方话术**发到甲方群。
+### 步骤 4：提交甲方审核 & 同步已确认结论
+- 备齐送审包后，可直接调用 `submit_for_review(project_media_ids=[...])` 批量提交甲方审核（自动创建正式送审批次并置为 `审核中`，立即出现在甲方审核门户），或先输出汇总表给用户过目再提交。
+- 若甲方已在飞书/邮件/外部意向表给出明确结论，可直接调用 `record_brand_decision(project_media_id=..., decision="已通过|需补充资料|待定|未通过", reason="注明来源与依据", decided_by=...)` 同步入库；标记 `已通过` 后即可继续调用 `update_project_media` 推进至 `06 已确认合作` / 寄样 / 上线。
 
 ### 步骤 5：巡检甲方审核结论 & 处理「需补充资料」
 随时运行 `bin/prcrm digest --project <PROJECT_ID>`（或组合调用 `list_project_media`）汇报今日关键队列：

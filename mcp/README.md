@@ -28,7 +28,7 @@ docker compose exec -T --user www-data espocrm php /tmp/provision_agent_user.php
 | Note | yes | all | own | no | no |
 | CPrReviewSubmission | no | all | no | no | no |
 
-其他已注册 ACL Scope 显式禁用。分配、用户访问、导出、批量更新等角色权限设为 `no`。项目媒体的 `cBrandDecision`、`cReviewStatus`、`cReviewSubmissionId`、`cReviewDecisionReason`、`cReviewDecisionAt`、`cReviewSubmittedAt` 在 Field ACL 中为 `read=yes, edit=no`；MCP 也拒绝这些字段的语义名和原始字段名。提交审核应使用现有 PrReview 工作流，MCP 不提供审核决定或提交审核工具。Email 权限供其他获授权集成使用，这 11 个工具没有发邮件功能。
+其他已注册 ACL Scope 显式禁用。分配、用户访问、导出、批量更新等角色权限设为 `no`。项目媒体的 `cBrandDecision`、`cReviewStatus`、`cReviewSubmissionId`、`cReviewDecisionReason`、`cReviewDecisionAt`、`cReviewSubmittedAt` 禁止直接裸改，统一经由 `submit_for_review`（正式批量送审）和 `record_brand_decision`（记录已确认的甲方结论并同步 `CPrReviewSubmission` 留痕）操作。Email 权限供其他获授权集成使用，这 13 个工具没有发邮件功能。
 
 ## 启动与客户端配置
 
@@ -106,7 +106,7 @@ Antigravity：在 MCP Servers 管理界面打开原始配置，将以下对象�
 {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"update_project_media","arguments":{"project_media_id":"RECORD_ID","fields":{"waiting_on":"媒体回复","next_action":"确认 SKU","next_follow_up":"2026-11-26T09:00:00+08:00","data_gaps":["缺SKU确认"]}}}}
 ```
 
-## 全部 11 个工具
+## 全部 13 个工具
 
 `?` 表示可选；未列为可选的参数必填。输出为 MCP text 内容内的 JSON。
 
@@ -117,7 +117,9 @@ Antigravity：在 MCP Servers 管理界面打开原始配置，将以下对象�
 | `dedupe_media` | `domain?`, `website?`, `name?`, `emails?: string[]`, `project_id?` | 至少一个有效识别线索；返回 `normalized_domain/matches/groups/contacts/risks/outreach_blocked/existing_project_media` |
 | `upsert_media_and_contact` | `media: object`, `contact?: object` | 按规范化域名/社媒创作者句柄创建或更新 Account；联系人按邮箱去重，返回 `media/contact` |
 | `add_media_to_project` | `project_id`, `media_id`, `fields?: object` | 创建 CPrProjectMedia，自动设置关系及缺省名称；保留后端重复/禁发门禁 |
-| `update_project_media` | `project_media_id`, `fields: object` | 更新非空的项目媒体字段（含送审资料与复审补料说明），不允许改关联或审核结论 |
+| `update_project_media` | `project_media_id`, `fields: object` | 更新非空的项目媒体字段（含送审资料与复审补料说明），不允许裸改审核结果字段 |
+| `submit_for_review` | `project_media_ids: string[]` | 批量将已备齐资料的项目媒体正式提交甲方审核（生成送审批次并同步至甲方审核门户） |
+| `record_brand_decision` | `project_media_id`, `decision`, `reason?`, `decided_by?` | 记录已确认的甲方审核结论（`已通过/需补充资料/待定/未通过`），同步送审历史并推进阶段 |
 | `list_project_media` | `project_id?`, `current_stage?`, `stages?`, `brand_decision?`, `review_status?`, `cooperation_mode?`, `ready_for_review?`, `search?`, `limit?` | 按阶段、甲方审核结论、送审准备度或关键词查询项目媒体，附媒体主页与体量指标 |
 | `list_data_gaps` | `project_id?` | 资料缺口非空记录，含 `data_gaps/current_stage/media_website/next_action` |
 | `list_due_followups` | `project_id?`, `due_before?: datetime` | 默认截止当前 UTC；包括所有未读回复，未读优先，然后按跟进时间升序 |
